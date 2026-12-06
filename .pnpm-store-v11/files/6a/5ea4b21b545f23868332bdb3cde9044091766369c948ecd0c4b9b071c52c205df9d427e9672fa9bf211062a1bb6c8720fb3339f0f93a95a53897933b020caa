@@ -1,0 +1,54 @@
+import { type TextRange } from '../decorations.js';
+import type { Editor } from '../editor.js';
+import type { Extension } from '../extension.js';
+/** Finds tags or mentions in `text[from, to)`. `text` is the whole container, so a scanner can look before `from`. */
+export type TagScanner = (text: string, from: number, to: number) => Iterable<TextRange>;
+export interface TagsOptions {
+    /**
+     * Class on each match. Default `mbe-tag` for tags and `mbe-mention` for
+     * mentions. A function gets the match as written (`#work/planning`), for a
+     * class per tag or per person.
+     */
+    readonly class?: string | ((match: string) => string);
+    /** Attributes on each match, or a function of the match, such as `data-tag` or a custom color. */
+    readonly attributes?: Readonly<Record<string, string>> | ((match: string) => Readonly<Record<string, string>> | undefined);
+    /** Finds matches in a run of text. Default `scanTags` or `scanMentions`. */
+    readonly scan?: TagScanner;
+    /**
+     * Called when a match is clicked to be followed, as `onLinkClick` is for a
+     * link: a plain click while read-only, Mod+click while editing. `match` is
+     * the text as written (`#work/planning`). Return true to handle it: the
+     * click then goes no further, neither to the browser nor to the page's
+     * own listeners. With this option, read-only matches show a pointer
+     * cursor, and mentions underline on hover; the editor marks each match with
+     * `data-mbe-tag` or `data-mbe-mention`.
+     */
+    readonly onClick?: (ctx: {
+        readonly editor: Editor;
+        readonly match: string;
+        readonly event: MouseEvent;
+    }) => boolean | void;
+}
+/**
+ * The default tag grammar, memos': `#` and one or more segments separated
+ * by `/`. A segment is letters, digits and other Unicode identifier
+ * characters (XID_Continue), `-`, `+`, `&`, emoji, and an apostrophe between
+ * two letters (`#tag's`); it does not start with a combining mark. Anything
+ * may come before the `#` (`3pm#work`), and a `#` inside an emoji (the keycap `#`)
+ * starts no tag. `#2024` is a tag. A trailing `/` is not part of a tag.
+ */
+export declare function scanTags(text: string, from?: number, to?: number): Generator<TextRange>;
+/**
+ * The default mention grammar, memos' usernames: `@` and up to 36 ASCII
+ * letters, digits and `-`, starting and ending with a letter or digit. The
+ * character before the `@` is not a username character (`中文@dave` is a
+ * mention, `foo@bar` is not); formatting that starts right at the `@`
+ * counts as a boundary, as its delimiter does in the Markdown. A name that
+ * runs on into a character it cannot hold, such as `-` at the end or an
+ * accented letter (`@alicé`), is no mention.
+ */
+export declare function scanMentions(text: string, from?: number, to?: number): Generator<TextRange>;
+/** `#tag` highlighting and `\#` escapes. */
+export declare function tags(options?: TagsOptions): Extension;
+/** `@name` highlighting and `\@` escapes. */
+export declare function mentions(options?: TagsOptions): Extension;

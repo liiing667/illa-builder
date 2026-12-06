@@ -1,0 +1,526 @@
+"use strict";
+/* ============================================================================
+ * Copyright (c) Palo Alto Networks
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ * ========================================================================== */
+var __importDefault =
+  (this && this.__importDefault) ||
+  function (mod) {
+    return mod && mod.__esModule ? mod : { default: mod };
+  };
+Object.defineProperty(exports, "__esModule", { value: true });
+const react_1 = __importDefault(require("react"));
+const Link_1 = __importDefault(require("@docusaurus/Link"));
+const Translate_1 = require("@docusaurus/Translate");
+const hooks_1 = require("@theme/ApiItem/hooks");
+function SecuritySchemes(props) {
+  const options = (0, hooks_1.useTypedSelector)((state) => state.auth.options);
+  const selected = (0, hooks_1.useTypedSelector)(
+    (state) => state.auth.selected
+  );
+  const infoAuthPath = `/${props.infoPath}#authentication`;
+  if (selected === undefined) return null;
+  if (options[selected]?.[0]?.type === undefined) {
+    return null;
+  }
+  const selectedAuth = options[selected];
+  // Each label uses a static `translate()` call (literal id + message) so that
+  // `docusaurus write-translations` can statically extract it. A dynamic
+  // `translate({ id: someVar })` would be skipped by the extractor.
+  const renderRestLabel = (k) => {
+    switch (k) {
+      case "description":
+        return (0, Translate_1.translate)({
+          id: "theme.openapi.securitySchemes.description",
+          message: "description:",
+        });
+      case "scheme":
+        return (0, Translate_1.translate)({
+          id: "theme.openapi.securitySchemes.scheme",
+          message: "scheme:",
+        });
+      case "bearerFormat":
+        return (0, Translate_1.translate)({
+          id: "theme.openapi.securitySchemes.bearerFormat",
+          message: "bearerFormat:",
+        });
+      case "openIdConnectUrl":
+        return (0, Translate_1.translate)({
+          id: "theme.openapi.securitySchemes.openIdConnectUrl",
+          message: "openIdConnectUrl:",
+        });
+      default:
+        return `${k}:`;
+    }
+  };
+  const renderRest = (rest) =>
+    Object.keys(rest).map((k) =>
+      react_1.default.createElement(
+        "span",
+        { key: k },
+        react_1.default.createElement("strong", null, renderRestLabel(k), " "),
+        typeof rest[k] === "object"
+          ? JSON.stringify(rest[k], null, 2)
+          : String(rest[k])
+      )
+    );
+  return react_1.default.createElement(
+    "details",
+    { className: "openapi-security__details", open: false },
+    react_1.default.createElement(
+      "summary",
+      { className: "openapi-security__summary-container" },
+      react_1.default.createElement(
+        "h4",
+        { className: "openapi-security__summary-header" },
+        (0, Translate_1.translate)({
+          id: "theme.openapi.securitySchemes.authorization",
+          message: "Authorization:",
+        }),
+        " ",
+        selectedAuth[0].name ?? selectedAuth[0].type
+      )
+    ),
+    selectedAuth.map((auth) => {
+      const isHttp = auth.type === "http";
+      const isApiKey = auth.type === "apiKey";
+      const isOauth2 = auth.type === "oauth2";
+      const isOpenId = auth.type === "openIdConnect";
+      if (isHttp) {
+        if (auth.scheme === "bearer") {
+          const { name, key, type, scopes, ...rest } = auth;
+          return react_1.default.createElement(
+            react_1.default.Fragment,
+            { key: auth.key },
+            react_1.default.createElement(
+              "pre",
+              {
+                style: {
+                  display: "flex",
+                  flexDirection: "column",
+                  background: "var(--openapi-card-background-color)",
+                },
+              },
+              react_1.default.createElement(
+                "span",
+                null,
+                react_1.default.createElement(
+                  "strong",
+                  null,
+                  (0, Translate_1.translate)({
+                    id: "theme.openapi.securitySchemes.name",
+                    message: "name:",
+                  })
+                ),
+                " ",
+                react_1.default.createElement(
+                  Link_1.default,
+                  { to: infoAuthPath },
+                  name ?? key
+                )
+              ),
+              react_1.default.createElement(
+                "span",
+                null,
+                react_1.default.createElement(
+                  "strong",
+                  null,
+                  (0, Translate_1.translate)({
+                    id: "theme.openapi.securitySchemes.type",
+                    message: "type:",
+                  })
+                ),
+                " ",
+                type
+              ),
+              scopes &&
+                scopes.length > 0 &&
+                react_1.default.createElement(
+                  "span",
+                  null,
+                  react_1.default.createElement(
+                    "strong",
+                    null,
+                    (0, Translate_1.translate)({
+                      id: "theme.openapi.securitySchemes.scopes",
+                      message: "scopes:",
+                    })
+                  ),
+                  " ",
+                  react_1.default.createElement(
+                    "code",
+                    null,
+                    auth.scopes.length > 0 ? auth.scopes.toString() : "[]"
+                  )
+                ),
+              renderRest(rest)
+            )
+          );
+        }
+        if (auth.scheme === "basic") {
+          const { name, key, type, scopes, ...rest } = auth;
+          return react_1.default.createElement(
+            react_1.default.Fragment,
+            { key: auth.key },
+            react_1.default.createElement(
+              "pre",
+              {
+                style: {
+                  display: "flex",
+                  flexDirection: "column",
+                  background: "var(--openapi-card-background-color)",
+                },
+              },
+              react_1.default.createElement(
+                "span",
+                null,
+                react_1.default.createElement(
+                  "strong",
+                  null,
+                  (0, Translate_1.translate)({
+                    id: "theme.openapi.securitySchemes.name",
+                    message: "name:",
+                  })
+                ),
+                " ",
+                react_1.default.createElement(
+                  Link_1.default,
+                  { to: infoAuthPath },
+                  name ?? key
+                )
+              ),
+              react_1.default.createElement(
+                "span",
+                null,
+                react_1.default.createElement(
+                  "strong",
+                  null,
+                  (0, Translate_1.translate)({
+                    id: "theme.openapi.securitySchemes.type",
+                    message: "type:",
+                  })
+                ),
+                " ",
+                type
+              ),
+              scopes &&
+                scopes.length > 0 &&
+                react_1.default.createElement(
+                  "span",
+                  null,
+                  react_1.default.createElement(
+                    "strong",
+                    null,
+                    (0, Translate_1.translate)({
+                      id: "theme.openapi.securitySchemes.scopes",
+                      message: "scopes:",
+                    })
+                  ),
+                  " ",
+                  react_1.default.createElement(
+                    "code",
+                    null,
+                    auth.scopes.length > 0 ? auth.scopes.toString() : "[]"
+                  )
+                ),
+              renderRest(rest)
+            )
+          );
+        }
+        return react_1.default.createElement(
+          react_1.default.Fragment,
+          { key: auth.key },
+          react_1.default.createElement(
+            "pre",
+            {
+              style: {
+                display: "flex",
+                flexDirection: "column",
+                background: "var(--openapi-card-background-color)",
+              },
+            },
+            react_1.default.createElement(
+              "span",
+              null,
+              react_1.default.createElement(
+                "strong",
+                null,
+                (0, Translate_1.translate)({
+                  id: "theme.openapi.securitySchemes.name",
+                  message: "name:",
+                })
+              ),
+              " ",
+              react_1.default.createElement(
+                Link_1.default,
+                { to: infoAuthPath },
+                auth.name ?? auth.key
+              )
+            ),
+            react_1.default.createElement(
+              "span",
+              null,
+              react_1.default.createElement(
+                "strong",
+                null,
+                (0, Translate_1.translate)({
+                  id: "theme.openapi.securitySchemes.type",
+                  message: "type:",
+                })
+              ),
+              " ",
+              auth.type
+            ),
+            react_1.default.createElement(
+              "span",
+              null,
+              react_1.default.createElement(
+                "strong",
+                null,
+                (0, Translate_1.translate)({
+                  id: "theme.openapi.securitySchemes.in",
+                  message: "in:",
+                })
+              ),
+              " ",
+              auth.in
+            )
+          )
+        );
+      }
+      if (isApiKey) {
+        const { name, key, type, scopes, ...rest } = auth;
+        return react_1.default.createElement(
+          react_1.default.Fragment,
+          { key: auth.key },
+          react_1.default.createElement(
+            "pre",
+            {
+              style: {
+                display: "flex",
+                flexDirection: "column",
+                background: "var(--openapi-card-background-color)",
+              },
+            },
+            react_1.default.createElement(
+              "span",
+              null,
+              react_1.default.createElement(
+                "strong",
+                null,
+                (0, Translate_1.translate)({
+                  id: "theme.openapi.securitySchemes.name",
+                  message: "name:",
+                })
+              ),
+              " ",
+              react_1.default.createElement(
+                Link_1.default,
+                { to: infoAuthPath },
+                name ?? key
+              )
+            ),
+            react_1.default.createElement(
+              "span",
+              null,
+              react_1.default.createElement(
+                "strong",
+                null,
+                (0, Translate_1.translate)({
+                  id: "theme.openapi.securitySchemes.type",
+                  message: "type:",
+                })
+              ),
+              " ",
+              type
+            ),
+            scopes &&
+              scopes.length > 0 &&
+              react_1.default.createElement(
+                "span",
+                null,
+                react_1.default.createElement(
+                  "strong",
+                  null,
+                  (0, Translate_1.translate)({
+                    id: "theme.openapi.securitySchemes.scopes",
+                    message: "scopes:",
+                  })
+                ),
+                " ",
+                react_1.default.createElement(
+                  "code",
+                  null,
+                  auth.scopes.length > 0 ? auth.scopes.toString() : "[]"
+                )
+              ),
+            renderRest(rest)
+          )
+        );
+      }
+      if (isOauth2) {
+        const { name, key, type, scopes, flows, ...rest } = auth;
+        return react_1.default.createElement(
+          react_1.default.Fragment,
+          { key: selected },
+          react_1.default.createElement(
+            "pre",
+            {
+              style: {
+                display: "flex",
+                flexDirection: "column",
+                background: "var(--openapi-card-background-color)",
+              },
+            },
+            react_1.default.createElement(
+              "span",
+              null,
+              react_1.default.createElement(
+                "strong",
+                null,
+                (0, Translate_1.translate)({
+                  id: "theme.openapi.securitySchemes.name",
+                  message: "name:",
+                })
+              ),
+              " ",
+              react_1.default.createElement(
+                Link_1.default,
+                { to: infoAuthPath },
+                name ?? key
+              )
+            ),
+            react_1.default.createElement(
+              "span",
+              null,
+              react_1.default.createElement(
+                "strong",
+                null,
+                (0, Translate_1.translate)({
+                  id: "theme.openapi.securitySchemes.type",
+                  message: "type:",
+                })
+              ),
+              " ",
+              type
+            ),
+            scopes &&
+              scopes.length > 0 &&
+              react_1.default.createElement(
+                "span",
+                null,
+                react_1.default.createElement(
+                  "strong",
+                  null,
+                  (0, Translate_1.translate)({
+                    id: "theme.openapi.securitySchemes.scopes",
+                    message: "scopes:",
+                  })
+                ),
+                " ",
+                react_1.default.createElement(
+                  "code",
+                  null,
+                  auth.scopes.length > 0 ? auth.scopes.toString() : "[]"
+                )
+              ),
+            renderRest(rest),
+            flows &&
+              react_1.default.createElement(
+                "span",
+                null,
+                react_1.default.createElement(
+                  "code",
+                  null,
+                  react_1.default.createElement(
+                    "strong",
+                    null,
+                    (0, Translate_1.translate)({
+                      id: "theme.openapi.securitySchemes.flows",
+                      message: "flows:",
+                    })
+                  ),
+                  " ",
+                  JSON.stringify(flows, null, 2)
+                )
+              )
+          )
+        );
+      }
+      if (isOpenId) {
+        const { name, key, scopes, type, ...rest } = auth;
+        return react_1.default.createElement(
+          react_1.default.Fragment,
+          { key: auth.key },
+          react_1.default.createElement(
+            "pre",
+            {
+              style: {
+                display: "flex",
+                flexDirection: "column",
+                background: "var(--openapi-card-background-color)",
+              },
+            },
+            react_1.default.createElement(
+              "span",
+              null,
+              react_1.default.createElement(
+                "strong",
+                null,
+                (0, Translate_1.translate)({
+                  id: "theme.openapi.securitySchemes.name",
+                  message: "name:",
+                })
+              ),
+              " ",
+              react_1.default.createElement(
+                Link_1.default,
+                { to: infoAuthPath },
+                name ?? key
+              )
+            ),
+            react_1.default.createElement(
+              "span",
+              null,
+              react_1.default.createElement(
+                "strong",
+                null,
+                (0, Translate_1.translate)({
+                  id: "theme.openapi.securitySchemes.type",
+                  message: "type:",
+                })
+              ),
+              " ",
+              type
+            ),
+            scopes &&
+              scopes.length > 0 &&
+              react_1.default.createElement(
+                "span",
+                null,
+                react_1.default.createElement(
+                  "strong",
+                  null,
+                  (0, Translate_1.translate)({
+                    id: "theme.openapi.securitySchemes.scopes",
+                    message: "scopes:",
+                  })
+                ),
+                " ",
+                react_1.default.createElement(
+                  "code",
+                  null,
+                  auth.scopes.length > 0 ? auth.scopes.toString() : "[]"
+                )
+              ),
+            renderRest(rest)
+          )
+        );
+      }
+      return undefined;
+    })
+  );
+}
+exports.default = SecuritySchemes;

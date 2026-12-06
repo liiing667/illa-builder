@@ -1,0 +1,7 @@
+import { type ReactNode } from "react";
+export declare function ScrollControllerProvider({ children, }: {
+    children: ReactNode;
+}): ReactNode;
+export declare function useScrollPositionBlocker(): {
+    blockElementScrollPositionUntilNextRender: (el: HTMLElement) => void;
+};

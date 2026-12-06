@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../../src/components/separator/index.tsx"],
+  "sourcesContent": ["import { Separator as BaseSeparator } from '@base-ui/react/separator';\nimport { forwardRef } from 'react';\nimport { withClass } from '../../internal/class-name';\n\nexport interface SeparatorProps extends BaseSeparator.Props {}\n\n/** A 1px line between groups of content. */\nexport const Separator = forwardRef<HTMLDivElement, SeparatorProps>(function Separator({ className, ...props }, ref) {\n  return <BaseSeparator ref={ref} {...props} className={withClass('mu-separator', className)} />;\n});\n"],
+  "mappings": ";AAAA,OAAS,aAAaA,MAAqB,2BAC3C,OAAS,cAAAC,MAAkB,QAC3B,OAAS,aAAAC,MAAiB,+BAMjB,cAAAC,MAAA,oBADF,IAAMC,EAAYH,EAA2C,SAAmB,CAAE,UAAAI,EAAW,GAAGC,CAAM,EAAGC,EAAK,CACnH,OAAOJ,EAACH,EAAA,CAAc,IAAKO,EAAM,GAAGD,EAAO,UAAWJ,EAAU,eAAgBG,CAAS,EAAG,CAC9F,CAAC",
+  "names": ["BaseSeparator", "forwardRef", "withClass", "jsx", "Separator", "className", "props", "ref"]
+}

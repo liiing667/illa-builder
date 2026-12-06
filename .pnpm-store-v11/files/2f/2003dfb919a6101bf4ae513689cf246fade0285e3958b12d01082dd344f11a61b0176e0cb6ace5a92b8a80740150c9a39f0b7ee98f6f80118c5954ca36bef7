@@ -1,0 +1,2 @@
+var i=Symbol.for("svelte-prune.analyses");function f(){let t=globalThis;return t[i]??=new WeakMap,t[i]}function ne(t,l){let n=f(),e=n.get(t)??[];if(!e.includes(l))e.push(l);n.set(t,e)}function gt(t,l){let n=f(),e=[...n.get(t)??[]];if(Symbol.iterator in t)for(let r of t){if(typeof r!=="object"||r===null)continue;e.push(...n.get(r)??[])}if(e.length===0)return;return()=>{for(let r of e){let o=r();if(o?.library===l)return o}return}}
+export{ne,gt};

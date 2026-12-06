@@ -1,0 +1,15 @@
+declare class LRUCache<V> {
+    #private;
+    private readonly max;
+    constructor(max?: number);
+    get(key: string): V | undefined;
+    set(key: string, value: V): void;
+    clear(): void;
+}
+export declare function createCache<V>(max?: number): LRUCache<V>;
+export declare function clearIntlCache(): void;
+export declare function dateTimeFormat(locale: string, options?: Intl.DateTimeFormatOptions): Intl.DateTimeFormat;
+export declare function relativeTimeFormat(locale: string, options?: Intl.RelativeTimeFormatOptions): Intl.RelativeTimeFormat;
+export declare function numberFormat(locale: string, options?: Intl.NumberFormatOptions): Intl.NumberFormat;
+export declare function getLocale(tag: string): Intl.Locale;
+export {};

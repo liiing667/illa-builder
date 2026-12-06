@@ -1,0 +1,9 @@
+/** Base UI's Positioner props that every folded `Popup` part accepts. */
+declare const positionerKeys: readonly ["side", "align", "collisionAvoidance", "collisionBoundary", "sticky", "anchor", "positionMethod", "disableAnchorTracking", "alignItemWithTrigger"];
+type PositionerKey = (typeof positionerKeys)[number];
+/**
+ * Splits a folded Popup's props into the ones for Base UI's Positioner and
+ * the rest, for its Popup.
+ */
+export declare function splitPositioner<Props extends object>(props: Props): readonly [Record<string, unknown>, Omit<Props, "side" | "align" | "collisionAvoidance" | "collisionBoundary" | "sticky" | "anchor" | "positionMethod" | "disableAnchorTracking" | "alignItemWithTrigger">];
+export {};

@@ -1,0 +1,98 @@
+export declare const DEFAULT_LABELS: {
+    text: string;
+    heading1: string;
+    heading2: string;
+    heading3: string;
+    heading4: string;
+    bulletList: string;
+    numberedList: string;
+    todoList: string;
+    /** Accessible name of a task checkbox whose item has no text. */
+    task: string;
+    /** The footnotes collected at the end of a read-only document, and a note's backlink to its reference. */
+    footnotes: string;
+    backToReference: string;
+    quote: string;
+    /** The slash menu item, and the title of a callout's block menu section. */
+    callout: string;
+    /** Callout types: each callout's title, and its block menu items. */
+    calloutNote: string;
+    calloutTip: string;
+    calloutImportant: string;
+    calloutWarning: string;
+    calloutCaution: string;
+    code: string;
+    /** The slash menu item that makes a collapsible section. */
+    details: string;
+    /** Shown in an empty section title. */
+    detailsHint: string;
+    /** The toggle of a collapsible section. */
+    expandSection: string;
+    collapseSection: string;
+    table: string;
+    divider: string;
+    noResults: string;
+    /** Accessible name of an autocomplete popup without its own `label`. */
+    suggestions: string;
+    /** Accessible name of the slash menu. */
+    commands: string;
+    /** Shown in an autocomplete popup while its items are loading. */
+    loading: string;
+    duplicate: string;
+    delete: string;
+    bold: string;
+    italic: string;
+    strike: string;
+    inlineCode: string;
+    link: string;
+    /** The formatting toolbar's menu of paragraph and heading styles. */
+    textStyle: string;
+    /** The formatting toolbar's menu of list types. */
+    list: string;
+    linkPlaceholder: string;
+    removeLink: string;
+    /** The link card's buttons. */
+    openLink: string;
+    copyLink: string;
+    editLink: string;
+    /** Shown in the empty paragraph that has the caret, with the `slashHint` option. */
+    slashHint: string;
+    blockHandle: string;
+    listHint: string;
+    quoteHint: string;
+    language: string;
+    /** Shown in a code block's language field when it has none. */
+    plainText: string;
+    /** The copy button of a code block. */
+    copyCode: string;
+    /** The copy button of a code block, just after copying. */
+    copied: string;
+    addRowAbove: string;
+    addRowBelow: string;
+    addColumnLeft: string;
+    addColumnRight: string;
+    deleteRow: string;
+    deleteColumn: string;
+    /** The block menu row that opens the Align submenu, and the submenu's title. */
+    align: string;
+    alignLeft: string;
+    alignCenter: string;
+    alignRight: string;
+    tableSection: string;
+    /** The title of the block menu's section of image block actions, and the accessible name of the image toolbar. */
+    imageSection: string;
+    /** The image toolbar's alignment buttons, for image blocks. */
+    imageAlignLeft: string;
+    imageAlignCenter: string;
+    imageAlignRight: string;
+    /** Removes an image's width, so it shows at its own size. */
+    resetImageSize: string;
+    /** Edits an image's alt text, and names the field that edits it. */
+    altText: string;
+    altTextPlaceholder: string;
+    /** Shown in place of an image that did not load and has no alt text. */
+    imageUnavailable: string;
+    /** Accessible name of an image's resize handles. */
+    resizeImage: string;
+};
+export type Labels = typeof DEFAULT_LABELS;

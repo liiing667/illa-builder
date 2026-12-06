@@ -1,0 +1,7 @@
+import type { Size } from '../types.js';
+/** The size set on a component's Root, read by its parts. */
+export declare const SizeContext: import("react").Context<Size | undefined>;
+/** The size to render at: the component's own prop, else the nearest Root's, else md. */
+export declare function useSize(size?: Size): Size;
+/** useSize for sized components without xs: text entry, tabs and tables. An xs inherited from a parent renders them at sm. */
+export declare function useRowSize(size?: Exclude<Size, 'xs'>): Exclude<Size, 'xs'>;

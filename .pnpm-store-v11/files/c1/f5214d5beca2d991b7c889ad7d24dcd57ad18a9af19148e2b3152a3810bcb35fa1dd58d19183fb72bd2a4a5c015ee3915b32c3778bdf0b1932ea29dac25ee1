@@ -1,0 +1,5 @@
+import { type ReactNode } from "react";
+import { type TabItemProps } from "@theme/utils/tabsUtils";
+type Props = TabItemProps;
+export default function TabItem({ children, className, value, }: Props): ReactNode;
+export {};

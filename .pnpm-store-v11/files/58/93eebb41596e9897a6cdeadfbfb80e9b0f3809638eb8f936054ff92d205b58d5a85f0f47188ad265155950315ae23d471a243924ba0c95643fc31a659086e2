@@ -1,0 +1,23 @@
+/** How long a request may be pending before the popup shows its loading row. */
+export declare const LOADING_DELAY = 300;
+export interface SourceHandlers<T> {
+    /** The result, or null when the source threw or rejected. */
+    show(value: T | null): void;
+    /** The request has been pending for `LOADING_DELAY` ms. */
+    loading(): void;
+}
+export declare class SourceRunner<T> {
+    private request;
+    private controller;
+    private debounceTimer;
+    private loadingTimer;
+    private waiting;
+    /** True from `run` until its result arrives or it is cancelled. */
+    get pending(): boolean;
+    /** Calls `fetch` after `debounce` ms and passes its result to `show`, unless a newer request or `cancel` came first. */
+    run(fetch: (signal: AbortSignal) => T | Promise<T>, handlers: SourceHandlers<T>, debounce?: number): void;
+    /** Drops the pending request: aborts its signal and clears its timers. */
+    cancel(): void;
+    private settle;
+}
+export declare function isPromise<T>(value: T | Promise<T>): value is Promise<T>;

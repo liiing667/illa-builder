@@ -1,0 +1,9 @@
+<script>
+  import IbmQuantumSafeProxy from "./IbmQuantumSafeProxy.svelte";
+
+  export let size = 16;
+
+  export let title = undefined;
+</script>
+
+<IbmQuantumSafeProxy {size} {title} {...$$restProps} />

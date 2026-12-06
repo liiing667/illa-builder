@@ -1,0 +1,260 @@
+import { type Block, type Cell, type CalloutType, type CodeBlock, type Doc, type Inline, type Position } from '../model.js';
+import type { BlockView, ExtensionContext, SyntaxView } from '../extension.js';
+import type { Labels } from '../labels.js';
+import type { IconName } from '../icons.js';
+import type { ThemeClasses } from '../theme.js';
+import { type Decoration } from '../decorations.js';
+import { type MarkdownOptions } from '../markdown/options.js';
+export declare const BLOCK_ATTR = "data-block-id";
+/** The view name for code blocks of a language: `code:mermaid`. */
+export declare function codeViewName(language: string): string;
+/** What a URL in the document is used for. */
+export type UrlKind = 'link' | 'image';
+/** Maps a link or image URL from the document to the URL to use, or null to drop it. The saved Markdown keeps the original. */
+export type ResolveUrl = (url: string, kind: UrlKind) => string | null;
+/**
+ * The default URL policy: relative URLs and fragments, and the schemes
+ * `http`, `https`, `mailto` and `tel`. Other URLs (`javascript:`, `data:`)
+ * are kept in the model but not used. Apps that allow more can call this
+ * for everything else.
+ */
+export declare const defaultResolveUrl: ResolveUrl;
+/** What rendering needs besides the block. */
+export interface RenderContext {
+    readonly doc: Document;
+    readonly labels: Labels;
+    readonly resolveUrl: ResolveUrl;
+    /** `referrerpolicy` for images. */
+    readonly referrerPolicy?: ReferrerPolicy;
+    /** Decorations for a text container. */
+    readonly decorate?: (block: Block, content: Inline, cell?: Cell) => readonly Decoration[];
+    /** Decorations for a code block's code, such as syntax highlighting. */
+    readonly decorateCode?: (block: CodeBlock) => readonly Decoration[];
+    /** Decorations for source mode's one block: the Markdown's highlighting, and the extensions' decorations over its text. */
+    readonly decorateSource?: (block: CodeBlock) => readonly Decoration[];
+    /** Syntaxes that have a view. */
+    readonly views?: ReadonlyMap<string, SyntaxView>;
+    /** A token or raw block of an extension syntax, rendered; null shows its source. */
+    readonly view?: (syntax: string, source: string, kind: 'inline' | 'block') => HTMLElement | null;
+    /**
+     * The element an extension's block view draws a block of the document
+     * into, in place of the block, or null for none (see `BlockView`). A view
+     * placed after its block draws the block as usual: the renderer places
+     * its element itself.
+     */
+    readonly blockView?: (block: Block) => HTMLElement | null;
+    /** The document's Markdown options, for the Markdown inside an HTML section. */
+    readonly markdown?: MarkdownOptions;
+    /** Theme classes for rendered elements. */
+    readonly classes: ThemeClasses;
+    /** The icon of a UI control, or null for none. */
+    readonly icon?: (name: IconName) => Node | null;
+    /** Code blocks get a copy button. */
+    readonly codeCopy?: boolean;
+    /** The document is source mode's one code block: render it as plain text. */
+    readonly source?: boolean;
+    /** An image failed to load and its element was replaced by the unavailable state. */
+    readonly onImageError?: () => void;
+    /** A loaded image element with this `src` from the elements being replaced, to show again instead of a new one. */
+    readonly loadedImage?: (src: string) => HTMLImageElement | undefined;
+}
+/**
+ * Which views of one block show their source: `REVEAL_BLOCK` for a whole raw
+ * block, or `tokenKey(cell, from)` for a token.
+ */
+export type BlockReveal = ReadonlySet<string>;
+export declare const REVEAL_BLOCK = "block";
+export declare function tokenKey(cell: Cell | undefined, from: number): string;
+export declare function sameReveal(a: BlockReveal | undefined, b: BlockReveal | undefined): boolean;
+/** The label and icon name of a callout type, such as `calloutNote`. */
+export declare function calloutName(type: CalloutType): `callout${Capitalize<CalloutType>}`;
+/**
+ * Marks the built-in view of raw Markdown blocks in `RenderContext.views`.
+ * It is never called: the renderer draws those blocks itself (see
+ * `renderMarkdown`), and an extension's own `markdown` view replaces it.
+ */
+export declare const MARKDOWN_VIEW: SyntaxView;
+/**
+ * Inline content with each tag or comment of raw HTML as its own span.
+ * Adjacent `html` spans are joined first, so several tags that
+ * `normalizeInline` merged (`</rt></ruby><ruby>`) come apart, and a tag an
+ * edit left in two spans is whole again. Everything else is unchanged.
+ */
+export declare function splitHtmlSpans(inline: Inline): Inline;
+/**
+ * Runs of inline raw HTML that render as one piece: an opening tag through
+ * its closing tag, with the text between (`<kbd>Ctrl</kbd>`), or a single tag
+ * (`<br>`, an unmatched tag, a comment). A run may cross a link, as the tags
+ * pass through other renderers verbatim and the browser pairs them. Offsets
+ * are into the container's text.
+ */
+export declare function htmlRuns(inline: Inline): {
+    from: number;
+    to: number;
+}[];
+/**
+ * Keyed reconciliation. Blocks are immutable, so a block whose object is the
+ * same as last render keeps its DOM element untouched.
+ */
+export declare class BlockRenderer {
+    private readonly root;
+    private readonly labels;
+    private rendered;
+    /** What the last render put in the root. Anything else there is the browser's (see `strayText`). */
+    private placed;
+    /** Last number written into each ordered item's marker, keyed by element. */
+    private readonly numbers;
+    /** The URL policy for links and images. Set before a full render. */
+    resolveUrl: ResolveUrl;
+    /** `referrerpolicy` for images. */
+    referrerPolicy?: ReferrerPolicy;
+    /** Decorations for a text container. */
+    decorate?: RenderContext['decorate'];
+    /** Decorations for a code block's code. */
+    decorateCode?: RenderContext['decorateCode'];
+    /** Decorations for source mode's block. */
+    decorateSource?: RenderContext['decorateSource'];
+    /**
+     * Called when views that returned a promise settle, with the blocks that
+     * showed them. Those blocks must render again to show the finished view,
+     * or their source if it failed.
+     */
+    onViewSettled?: (blockIds: readonly string[]) => void;
+    /** Widget elements to place after a block. */
+    widgetsAfter?: (blockId: string) => readonly HTMLElement[] | undefined;
+    /** Views of extension syntaxes, by syntax name. */
+    views?: ReadonlyMap<string, SyntaxView>;
+    /**
+     * Read-only: footnote definitions hide where they are written and the
+     * referenced ones show again, in order of first reference, in a section
+     * at the end of the document (see `footnoteSection`).
+     */
+    collectFootnotes: boolean;
+    /** The last footnote section, kept while what it shows is the same. */
+    private footnotes?;
+    /** What a view gets besides its source: the editor. Set with `views`. */
+    viewContext?: ExtensionContext;
+    /** Block views of extensions, with the extension's name, in extension order. */
+    blockViews: readonly {
+        readonly name: string;
+        readonly view: BlockView;
+    }[];
+    /**
+     * Per block drawn by a block view, the element the view drew into (null
+     * when every matching view declined), kept while the block object is the
+     * same, and the function to call when the element is let go. A view placed
+     * after its block has `after`: the editor's wrapper around that element,
+     * placed after the block's element.
+     */
+    private readonly hosted;
+    /** The document's Markdown options, for the Markdown inside an HTML section. */
+    markdown?: MarkdownOptions;
+    /** Theme classes for rendered elements. Set before a full render. */
+    classes: ThemeClasses;
+    /** The icon of a UI control. */
+    icon?: (name: IconName) => Node | null;
+    /** Code blocks get a copy button. */
+    codeCopy: boolean;
+    /** Source mode: the code block renders as plain text. Changing it needs a forced render. */
+    source: boolean;
+    /** An image failed to load and now shows as unavailable. */
+    onImageError?: () => void;
+    /** Collapsible sections shown collapsed, by the ID of their title block. */
+    collapsed: ReadonlySet<string>;
+    /** Per block, the views that show their source. A block re-renders when its entry changes. */
+    revealed: ReadonlyMap<string, BlockReveal>;
+    /**
+     * Rendered views by kind, syntax and source, least recently used first.
+     * Cloned on reuse: typing re-renders a block and every formula in it.
+     */
+    private readonly viewCache;
+    /** Views whose promise has not settled, by cache key, with the blocks showing them. */
+    private readonly pendingViews;
+    /** Views whose promise rejected or resolved to false: their source shows. */
+    private readonly failedViews;
+    /** Per cached or failed view, the blocks that showed it, to render again when `dropViews` forgets it. */
+    private readonly viewBlocks;
+    /** The block being rendered, so a pending view knows which blocks to render again. */
+    private renderingBlock;
+    /** During a render, the loaded images of the block elements it replaces, by `src`. */
+    private loadedImages;
+    constructor(root: HTMLElement, labels: Labels);
+    private context;
+    private renderView;
+    /** Whether a block view draws `block`: its blocks show their editable form only while the selection is in them. */
+    isHosted(block: Block): boolean;
+    /**
+     * The element a block view drew `block` into, to show in place of the
+     * block: the one from the last render while the block object is the same,
+     * else a fresh one from the first matching view that does not decline.
+     * Null when none draws it, and for a view placed after the block, whose
+     * element `afterView` gives.
+     */
+    private renderBlockView;
+    /** The element of a block view placed after `block`, while the block shows the view (not its editable form). */
+    private afterView;
+    private disposeHosted;
+    /** Lets every block view's element go: on destroy. */
+    destroy(): void;
+    private noteViewBlock;
+    /**
+     * A view that renders later (a diagram, a lazily loaded renderer) shows what
+     * it filled in at once, and its blocks render again when it settles.
+     */
+    private awaitView;
+    /**
+     * Forgets rendered and failed views, of one syntax or all, so the next
+     * render runs the view again: for when what it shows depends on something
+     * besides its source that changed, such as the editor's font. Returns the
+     * rendered blocks that showed them, for the caller to render again.
+     */
+    dropViews(syntax?: string): string[];
+    /**
+     * `force` re-renders every block. `lazy` (with a full render) lets blocks
+     * skip layout while off screen; use it only when loading a document.
+     */
+    render(doc: Doc, force?: boolean, lazy?: boolean): void;
+    /**
+     * The text the browser left in the root, outside what the last render put
+     * there. WebKit, on committing a composition that is a block's whole text,
+     * removes the block's element and inserts the committed text in the root:
+     * as a text node for a paragraph, and inside elements that keep the block's
+     * look for others (`<span style="font-size: …"><b>` for a heading).
+     */
+    strayText(): string;
+    /**
+     * The footnotes section, as GitHub renders one: every definition that is
+     * referenced, in order of first reference, each rendered as its block is
+     * (see `renderFootnote`) with a backlink per reference. Definitions nothing
+     * references are left out. Null when there is nothing to show. The element
+     * is kept while the definitions and references are the same.
+     */
+    private footnoteSection;
+    /** Marks blocks again after `collapsed` changed, without rendering any. */
+    updateSections(doc: Doc): void;
+    elementFor(id: string): HTMLElement | undefined;
+    /**
+     * Keeps a block's element for a new version of the block, when the browser
+     * has already edited the element to show it (during IME composition).
+     * Only the empty state is updated, so a placeholder does not cover the text.
+     */
+    adopt(block: Block): void;
+    /** Forget a block's element so the next render rebuilds it, e.g. after the browser edited it during IME composition. */
+    invalidate(id: string): void;
+    /** Brings source mode's rendered block up to date with the block's text and decorations, in place. False when it has no content element. */
+    private patchSource;
+    /** Renders source mode's block again with the decorations as they are now, without touching the lines whose text and decorations are the same. */
+    refreshSource(block: CodeBlock): void;
+}
+export declare function contentElement(blockEl: HTMLElement, cell?: Cell): HTMLElement | null;
+/** Index of a node among its parent's child nodes. */
+export declare function childIndex(node: Node): number;
+/** Plain text of a content element as the browser currently has it, with atoms as one character. */
+export declare function domText(contentEl: HTMLElement): string;
+export declare function domToPosition(root: HTMLElement, node: Node, offset: number): Position | null;
+/** The atom (an image or a rendered token) that starts at `pos`, or null. */
+export declare function atomAt(blockEl: HTMLElement, pos: Position): HTMLElement | null;
+export declare function positionToDom(blockEl: HTMLElement, pos: Position): {
+    node: Node;
+    offset: number;
+};

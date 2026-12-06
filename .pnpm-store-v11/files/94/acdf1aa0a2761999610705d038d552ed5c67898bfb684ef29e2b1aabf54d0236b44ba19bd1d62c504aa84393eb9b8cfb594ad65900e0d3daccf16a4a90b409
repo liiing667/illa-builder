@@ -1,0 +1,73 @@
+import { Menu as BaseMenu } from '@base-ui/react/menu';
+import { type ReactNode } from 'react';
+import type { IconElement } from '../../types.js';
+export interface RootProps extends BaseMenu.Root.Props {
+}
+/** Groups a trigger and its menu. */
+export declare const Root: typeof BaseMenu.Root;
+export interface TriggerProps extends BaseMenu.Trigger.Props {
+}
+/** Opens the menu. Usually `render={<Button variant="ghost" icon={<Ellipsis />} aria-label="More actions" />}`. */
+export declare const Trigger: import("react").ForwardRefExoticComponent<Omit<TriggerProps, "ref"> & import("react").RefAttributes<HTMLButtonElement>>;
+type PositionerProps = Pick<BaseMenu.Positioner.Props, 'side' | 'align' | 'collisionAvoidance' | 'collisionBoundary' | 'sticky' | 'anchor' | 'positionMethod' | 'disableAnchorTracking'>;
+export interface PopupProps extends BaseMenu.Popup.Props, PositionerProps {
+    /** Where the menu is portaled to. Default `document.body`. */
+    container?: BaseMenu.Portal.Props['container'];
+}
+/**
+ * The list of items. Also the popup of a submenu, inside `SubmenuRoot`. When it
+ * opens to the side of its trigger (a submenu, or a panel row's own menu),
+ * aligned to the start or end, it moves along the trigger by its own top
+ * padding and border (read when it is placed): its first row
+ * lines up with the trigger, or its last row when it opens upward.
+ */
+export declare const Popup: import("react").ForwardRefExoticComponent<Omit<PopupProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;
+interface RowProps {
+    /** A decorative element before the label, such as a Lucide icon, emoji or identity mark. */
+    icon?: IconElement;
+    /** A keyboard shortcut at the end of the row, such as "⌘ D". */
+    shortcut?: ReactNode;
+    /** A line of `text-secondary` text under the label, which makes the row two lines tall. Screen readers read it as the item's description. */
+    description?: ReactNode;
+    children?: ReactNode;
+}
+export interface ItemProps extends BaseMenu.Item.Props, RowProps {
+    /** A destructive action: red text. Put it last, after a Separator. */
+    danger?: boolean;
+}
+/** One action. */
+export declare const Item: import("react").ForwardRefExoticComponent<Omit<ItemProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;
+export interface CheckboxItemProps extends BaseMenu.CheckboxItem.Props, RowProps {
+}
+/** An option that turns on or off, with a check at the end. Stays open on click. */
+export declare const CheckboxItem: import("react").ForwardRefExoticComponent<Omit<CheckboxItemProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;
+export interface RadioGroupProps extends BaseMenu.RadioGroup.Props {
+}
+/** Groups RadioItems: exactly one is chosen. */
+export declare const RadioGroup: import("react").ForwardRefExoticComponent<Omit<RadioGroupProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;
+export interface RadioItemProps extends BaseMenu.RadioItem.Props, RowProps {
+}
+/** One choice in a RadioGroup, with a check at the end when chosen. Stays open on click. */
+export declare const RadioItem: import("react").ForwardRefExoticComponent<Omit<RadioItemProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;
+export interface GroupProps extends BaseMenu.Group.Props {
+}
+/** A labeled set of items. */
+export declare const Group: import("react").ForwardRefExoticComponent<Omit<GroupProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;
+export interface GroupLabelProps extends BaseMenu.GroupLabel.Props {
+}
+/** The name of a Group or RadioGroup. */
+export declare const GroupLabel: import("react").ForwardRefExoticComponent<Omit<GroupLabelProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;
+export interface SeparatorProps extends BaseMenu.Separator.Props {
+}
+/** A line between groups of items. */
+export declare const Separator: import("react").ForwardRefExoticComponent<Omit<SeparatorProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;
+export type SubmenuRootProps = BaseMenu.SubmenuRoot.Props;
+/** Holds a SubmenuTrigger and its own Popup. */
+export declare const SubmenuRoot: typeof BaseMenu.SubmenuRoot;
+export interface SubmenuTriggerProps extends BaseMenu.SubmenuTrigger.Props {
+    icon?: IconElement;
+    children?: ReactNode;
+}
+/** The row that opens a submenu, with a chevron at the end. */
+export declare const SubmenuTrigger: import("react").ForwardRefExoticComponent<Omit<SubmenuTriggerProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;
+export {};

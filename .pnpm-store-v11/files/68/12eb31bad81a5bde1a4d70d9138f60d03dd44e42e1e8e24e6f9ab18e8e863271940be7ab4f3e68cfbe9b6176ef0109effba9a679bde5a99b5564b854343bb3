@@ -1,0 +1,3 @@
+import type { Linter } from 'eslint';
+export declare const strictConfig: Linter.Config[];
+//# sourceMappingURL=strict.d.ts.map

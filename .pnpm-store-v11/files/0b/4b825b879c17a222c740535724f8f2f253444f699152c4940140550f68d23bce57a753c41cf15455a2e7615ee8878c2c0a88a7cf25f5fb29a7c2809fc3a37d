@@ -1,0 +1,82 @@
+import { BaseExtractor, ExtractorOptions } from './_base';
+import { ExtractorResult } from '../types/extractors';
+export declare class TwitterExtractor extends BaseExtractor {
+    private mainTweet;
+    private threadTweets;
+    private replyTweets;
+    private replyDepths;
+    constructor(document: Document, url: string, schemaOrgData?: any, options?: ExtractorOptions);
+    /** Tweets in timeline order, with null where a cell holds no tweet. */
+    private legacyEntries;
+    /**
+     * Posts that aren't quoted inside another post, in the X redesign from
+     * November 2026, which has no data-testid attributes.
+     */
+    private topLevelPosts;
+    /**
+     * Posts in the redesigned X, with null between list items.
+     *
+     * The conversation is one list with an item per entry, and a reply chain
+     * shares an item. Server-rendered pages hold the list in a hidden element
+     * until it hydrates, so the list is found through its posts.
+     */
+    private conversationEntries;
+    /**
+     * Conversation cells, in document order, stopping at X's "Discover more" and
+     * similar trailing sections.
+     *
+     * Cells and boundary candidates are collected in one combined-selector query
+     * so that document order comes from the query itself. Comparing positions
+     * any other way would mean `compareDocumentPosition`, which cannot be used
+     * here: the `Node` global is absent under linkedom, and linkedom inverts the
+     * result for nodes at different depths.
+     *
+     * Anything before the first cell is a header, not a boundary — X renders a
+     * "Post" heading above the timeline and wraps the conversation in a
+     * `<section>`, and treating either as the boundary drops every tweet.
+     */
+    private conversationCells;
+    /**
+     * Walk entries to classify tweets:
+     * 1. Main tweet (first article)
+     * 2. Thread tweets: consecutive self-replies by the main author at the top of
+     *    the timeline, before any reply by a different person
+     * 3. Reply tweets: everything after the thread ends
+     */
+    private classifyEntries;
+    canExtract(): boolean;
+    extract(): ExtractorResult;
+    private extractComments;
+    private static readonly RESERVED_PATHS;
+    private static readonly STATUS_PATH;
+    private static readonly EMBEDDED_POST;
+    /** Matches of `selector` in `root` that aren't inside a quoted post. */
+    private own;
+    /** The post's own permalink, which also gives its author and ID. */
+    private statusLink;
+    private tweetTextElement;
+    /** Post IDs since November 2010 encode the time they were created. */
+    private snowflakeDate;
+    /**
+     * The @handle for a tweet.
+     *
+     * Tried in order: link text starting with "@", the profile path in a link
+     * href, then any "@name" in the name block's text (quoted tweets render the
+     * handle as plain text rather than a link). Positional lookups like
+     * `links[1]` break whenever X reorders the name block.
+     */
+    private getHandle;
+    private formatTweetText;
+    private replaceEmojiImages;
+    private findQuotedTweet;
+    private extractTweetContent;
+    private extractQuotedTweet;
+    private extractUserInfo;
+    /** The display name is the profile link that isn't the avatar or the @handle. */
+    private extractRedesignUserInfo;
+    private extractImages;
+    private extractCard;
+    private getTweetId;
+    private getTweetAuthor;
+    private createDescription;
+}

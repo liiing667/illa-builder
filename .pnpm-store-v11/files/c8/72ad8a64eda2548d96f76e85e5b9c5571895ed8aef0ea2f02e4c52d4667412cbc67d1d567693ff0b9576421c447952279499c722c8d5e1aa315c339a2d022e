@@ -1,0 +1,271 @@
+import { type Block, type CalloutType, type EditorState, type HeadingLevel, type ImageAlign, type ImageAtom, type ListType, type Mark, type Position, type Selection, type TableBlock, type RawBlock, type TextBlock, type Align } from './model.js';
+import type { InlineSyntax } from './markdown/options.js';
+export type Command = (state: EditorState) => EditorState;
+/** A copy of a block with a new ID. */
+export declare function cloneBlock(block: Block): Block;
+/** Deletes everything between two positions (in document order) and joins the boundary blocks. */
+export declare function deleteRange(state: EditorState, from: Position, to: Position): EditorState;
+export declare function deleteSelection(state: EditorState): EditorState;
+/** Offset of the grapheme boundary before `offset`, so Backspace removes a whole emoji. */
+export declare function previousGrapheme(text: string, offset: number): number;
+export declare function nextGrapheme(text: string, offset: number): number;
+/** Backspace. */
+export declare function deleteBackward(state: EditorState): EditorState;
+/** Delete (forward). */
+export declare function deleteForward(state: EditorState): EditorState;
+/** Inserts text at the selection with the current format. "\n" is a hard line break. */
+export declare function insertText(state: EditorState, text: string): EditorState;
+/**
+ * Inserts a token such as `#tag` at the selection's focus, spaced as a word
+ * among words: a space before it unless the caret is at the start of the
+ * text or after whitespace, and a space after it unless one follows, which
+ * the caret moves past; either way the caret ends after that space. Selected
+ * text is kept, and the token takes the format at the caret as typed text
+ * would: plain in a code or raw block.
+ */
+export declare function insertToken(state: EditorState, token: string): EditorState;
+/**
+ * ArrowDown on the last line of the last block, or ArrowUp on the first line
+ * of the first block, when that block is a code block, table or divider, or
+ * a selected image block: adds an empty paragraph past it, so the caret is
+ * never stuck. In a table that is the last (or first) row. Lines are lines of
+ * text; a wrapped line counts as one.
+ */
+export declare function exitBlock(state: EditorState, dir: 1 | -1): EditorState;
+/** Adds an empty paragraph at the end of the document, with the caret in it. */
+export declare function appendParagraph(state: EditorState): EditorState;
+/** Shift+Enter: a hard line break. A newline in code; nothing in a table cell. */
+export declare function insertLineBreak(state: EditorState): EditorState;
+/** Enter. */
+export declare function splitBlock(state: EditorState): EditorState;
+/** Enter in the title of a collapsed section: the new line goes after the section. */
+export declare function splitCollapsedTitle(state: EditorState): EditorState;
+/** The index of the `detailsEnd` that closes the section titled at `index`, or null. */
+export declare function sectionEnd(blocks: readonly Block[], index: number): number | null;
+/** The index of the title of the section that the `detailsEnd` at `index` closes, or null. */
+export declare function sectionTitle(blocks: readonly Block[], index: number): number | null;
+/**
+ * Blocks with every collapsible section whole: an end with no open section
+ * is dropped, and a title whose end is missing becomes a paragraph. Returns
+ * `blocks` itself when they already are.
+ */
+export declare function closeSections(blocks: readonly Block[]): readonly Block[];
+/**
+ * Keeps collapsible sections whole after an edit (see `closeSections`), so
+ * removing a title or an end unwraps its section. A caret on an end moves to
+ * the end of the text before it.
+ */
+export declare function balanceSections(state: EditorState): EditorState;
+/** True if every character of the selection carries the mark (or, collapsed, the next typed text will). */
+export declare function isMarkActive(state: EditorState, mark: Mark): boolean;
+export declare function toggleMark(state: EditorState, mark: Mark): EditorState;
+/** The link under the caret or at the start of the selection. */
+export declare function activeLink(state: EditorState): {
+    href: string;
+    from: number;
+    to: number;
+    pos: Position;
+} | null;
+/**
+ * Sets a link on the selection, or removes it when `href` is null. With a
+ * collapsed selection inside a link, changes the whole link.
+ */
+export declare function setLink(state: EditorState, href: string | null): EditorState;
+/** The image the selection covers exactly, with the position before it. Null when the selection is anything else. */
+export declare function selectedImage(state: EditorState): {
+    pos: Position;
+    image: ImageAtom;
+} | null;
+/** The selected image when it is an image block's (see `isImageBlock`), else null. */
+export declare function selectedImageBlock(state: EditorState): {
+    pos: Position;
+    image: ImageAtom;
+} | null;
+/** Selects the image after `pos` as one unit. */
+export declare function selectImage(state: EditorState, pos: Position): EditorState;
+/**
+ * What `updateImage` changes. `null` removes a title, an alignment or a size;
+ * a new width drops the height, so the image keeps its aspect ratio.
+ */
+export interface ImageChange {
+    readonly alt?: string;
+    readonly title?: string | null;
+    /** Shown on image blocks only (see `isImageBlock`). */
+    readonly align?: ImageAlign | null;
+    readonly width?: number | null;
+}
+/** Changes the image after `pos` and selects it. */
+export declare function updateImage(state: EditorState, pos: Position, change: ImageChange): EditorState;
+export type BlockTypeSpec = {
+    type: 'paragraph';
+} | {
+    type: 'heading';
+    level: HeadingLevel;
+} | {
+    type: 'listItem';
+    listType: ListType;
+}
+/** A quote, or with `callout` a callout of that type. */
+ | {
+    type: 'quote';
+    callout?: CalloutType;
+} | {
+    type: 'code';
+    language?: string;
+} | {
+    type: 'table';
+    rows?: number;
+    cols?: number;
+} | {
+    type: 'divider';
+}
+/** A collapsible section: the block becomes its title, and an empty line its body. */
+ | {
+    type: 'details';
+};
+/**
+ * Changes the type of every text block touched by the selection. Text and IDs
+ * are kept. Tables and dividers are inserted instead (see insertBlock). Code
+ * is the exception: adjacent blocks become one code block, a line per block.
+ */
+export declare function setBlockType(state: EditorState, spec: BlockTypeSpec): EditorState;
+/**
+ * The blocks that form one blockquote with the block `blockId`: its
+ * neighbours in the same quote or callout. Null when the block is not in a quote.
+ */
+export declare function quoteRun(state: EditorState, blockId: string): {
+    start: number;
+    end: number;
+} | null;
+/** Sets the callout of the whole blockquote with the block `blockId`; null makes it a plain quote. */
+export declare function setCallout(state: EditorState, blockId: string, callout: CalloutType | null): EditorState;
+/** The blocks the selection touches whose type the block type commands change. */
+export declare function convertibleBlocks(state: EditorState): Exclude<TextBlock, RawBlock>[];
+/**
+ * Sets the type of the selected text blocks, or turns them back into
+ * paragraphs when they all have that type already.
+ */
+export declare function toggleBlockType(state: EditorState, spec: BlockTypeSpec): EditorState;
+/**
+ * Applies a slash menu pick. Text types convert the current block in place.
+ * A table or divider replaces the current block if it is empty and otherwise
+ * goes below it. A divider is followed by a paragraph for the caret.
+ */
+export declare function insertBlock(state: EditorState, spec: BlockTypeSpec): EditorState;
+/** Tab / Shift+Tab on list items: changes nesting by one level. */
+export declare function indentListItems(state: EditorState, delta: 1 | -1): EditorState;
+/**
+ * Tab / Shift+Tab in a code block. Tab at a caret inserts two spaces; over a
+ * selection it indents every line it touches. Shift+Tab removes up to two
+ * leading spaces (or a tab) from those lines.
+ */
+export declare function indentCode(state: EditorState, delta: 1 | -1): EditorState;
+export declare function toggleTask(state: EditorState, blockId: string): EditorState;
+/** Sets a code block's language, from the input in its header. */
+export declare function setCodeLanguage(state: EditorState, blockId: string, language: string): EditorState;
+export declare function duplicateBlock(state: EditorState, blockId: string): EditorState;
+export declare function deleteBlock(state: EditorState, blockId: string): EditorState;
+export interface BlockRange {
+    readonly from: number;
+    readonly to: number;
+}
+/** A selection from the start of the first block in a range to the end of the last. */
+export declare function spanBlocks(blocks: readonly Block[], range: BlockRange): Selection;
+/** Removes whole blocks. The caret goes to the end of the block before them, or the start of the block after. */
+export declare function deleteBlocks(state: EditorState, range: BlockRange): EditorState;
+/** Inserts copies of the blocks right after them, and selects the copies. */
+export declare function duplicateBlocks(state: EditorState, range: BlockRange): EditorState;
+/** Replaces whole blocks with `fragment` and puts the caret at its end. An empty fragment deletes them. */
+export declare function replaceBlocks(state: EditorState, range: BlockRange, fragment: readonly Block[]): EditorState;
+export declare function addRow(block: TableBlock, at: number): TableBlock;
+export declare function addColumn(block: TableBlock, at: number): TableBlock;
+export type TableAction = {
+    kind: 'addRowAbove';
+} | {
+    kind: 'addRowBelow';
+} | {
+    kind: 'addColumnLeft';
+} | {
+    kind: 'addColumnRight';
+} | {
+    kind: 'deleteRow';
+} | {
+    kind: 'deleteColumn';
+} | {
+    kind: 'align';
+    align: Align;
+};
+/** Table edits relative to the cell with the caret. */
+export declare function tableAction(state: EditorState, action: TableAction): EditorState;
+/** Tab / Shift+Tab in a table: next or previous cell. Tab in the last cell adds a row. */
+export declare function moveCell(state: EditorState, delta: 1 | -1): EditorState;
+/**
+ * Turns a paragraph into another block type when the text before the caret
+ * is a Markdown marker such as "# " or "- ". `dialect` turns off the markers
+ * for callouts and collapsible sections, as the Markdown options do.
+ */
+export declare function applyBlockInputRules(state: EditorState, dialect?: {
+    callouts?: boolean;
+    details?: boolean;
+}): EditorState | null;
+/**
+ * Inline shortcuts: typing the closing delimiter of `**x**`, `*x*`, `_x_`,
+ * `` `x` `` or `~~x~~` applies the mark and removes the delimiters.
+ */
+export declare function applyInlineInputRules(state: EditorState): EditorState | null;
+/**
+ * Text just typed that completes a token of an inline syntax extension (for
+ * example the closing `$` of `$x^2$`) becomes that token, so it is saved
+ * verbatim instead of escaped. Only plain text on the caret's line counts.
+ */
+export declare function applyTokenInputRules(state: EditorState, syntax: readonly InlineSyntax[]): EditorState | null;
+/**
+ * Removes the token of extension syntax from text that no longer reads as
+ * that syntax, such as `^1]` left after deleting the `[` of `[^1]`, so it is
+ * shown and saved as the text it now is. Text marked as code loses its token
+ * too. A run of one token may hold several tokens written next to each other.
+ * Only blocks that changed since `before` are checked.
+ */
+export declare function dropBrokenTokens(state: EditorState, before: EditorState, syntax: readonly InlineSyntax[]): EditorState;
+/**
+ * Lowers list items nested deeper than the block above allows: one level
+ * below a list item, or not nested after any other block. Markdown cannot
+ * write a nested item without its parent, so this is what saving would give.
+ * It happens when a parent item becomes another kind of block or is removed.
+ */
+export declare function clampListIndents(state: EditorState, before: EditorState): EditorState;
+/**
+ * A GFM autolink literal (a `www.`, `http(s)://` or `ftp://` URL, or an
+ * e-mail address) just followed by a typed space becomes a link, the same
+ * link it reads back as after saving. Only text that is not code, a link, a
+ * token, raw HTML or an image counts.
+ */
+export declare function applyAutolinkInputRule(state: EditorState): EditorState | null;
+/** The selected content as standalone blocks with fresh IDs. A partly selected table is copied whole. */
+export declare function selectedBlocks(state: EditorState): Block[];
+/**
+ * Pastes blocks at the selection. A single pasted text block merges into the
+ * current block as inline content. With several blocks, the first joins the
+ * text before the caret, the last joins the text after it, and the rest are
+ * inserted in between.
+ */
+export declare function insertBlocks(state: EditorState, fragment: readonly Block[]): EditorState;
+export declare function selectAll(state: EditorState): EditorState;
+export interface InsertOptions {
+    /**
+     * Where to insert. `'selection'` (default) replaces the selection, like a
+     * paste. `'end'` appends after the last block. A position inserts there
+     * and replaces nothing.
+     */
+    readonly at?: 'selection' | 'end' | Position;
+    /**
+     * Insert as separate blocks even when the content is a single paragraph.
+     * A text block at the target is split. Default false: a single text block
+     * is inserted inline.
+     */
+    readonly block?: boolean;
+    /** `'end'` (default) puts the caret after the inserted content; `'keep'` keeps the current selection. */
+    readonly select?: 'end' | 'keep';
+}
+/** Inserts blocks, for example parsed Markdown. See InsertOptions. */
+export declare function insertFragment(state: EditorState, fragment: readonly Block[], options?: InsertOptions): EditorState;

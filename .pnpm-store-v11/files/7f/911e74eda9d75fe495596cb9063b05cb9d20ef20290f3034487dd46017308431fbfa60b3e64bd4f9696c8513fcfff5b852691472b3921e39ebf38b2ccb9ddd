@@ -1,0 +1,50 @@
+{
+  "name": "metascraper-x",
+  "description": "Metascraper rules for X (Twitter) posts — author, text, media, and engagement metadata.",
+  "homepage": "https://github.com/microlinkhq/metascraper/packages/metascraper-x",
+  "version": "5.58.1",
+  "types": "src/index.d.ts",
+  "main": "src/index.js",
+  "author": {
+    "email": "hello@microlink.io",
+    "name": "microlink.io",
+    "url": "https://microlink.io"
+  },
+  "repository": {
+    "directory": "packages/metascraper-x",
+    "type": "git",
+    "url": "git+https://github.com/microlinkhq/metascraper.git"
+  },
+  "bugs": {
+    "url": "https://github.com/microlinkhq/metascraper/issues"
+  },
+  "keywords": [
+    "extract",
+    "html",
+    "metadata",
+    "metascraper",
+    "preview",
+    "scraper",
+    "social",
+    "tweet",
+    "twitter",
+    "x"
+  ],
+  "dependencies": {
+    "@metascraper/helpers": "5.56.2"
+  },
+  "devDependencies": {
+    "ava": "8"
+  },
+  "engines": {
+    "node": ">= 22"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "test": "NODE_PATH=.. TZ=UTC ava --timeout 15s"
+  },
+  "license": "MIT",
+  "gitHead": "ba231caba2d7afe37e55921e88a77b02dafcdcf4"
+}

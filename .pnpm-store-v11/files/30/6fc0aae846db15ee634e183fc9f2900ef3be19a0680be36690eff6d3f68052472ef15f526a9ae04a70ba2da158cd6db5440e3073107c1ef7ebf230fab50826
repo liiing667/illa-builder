@@ -1,0 +1,8 @@
+import * as envalid from 'envalid';
+import type { Release } from "../types/index.js";
+import { LoggerLevel } from "../logger/LoggerLevel.js";
+export declare const env: Readonly<{
+    SHELLCHECKJS_RELEASE: Release;
+    SHELLCHECKJS_BIN: string;
+    SHELLCHECKJS_LOGGER_LEVEL: LoggerLevel;
+} & envalid.CleanedEnvAccessors>;

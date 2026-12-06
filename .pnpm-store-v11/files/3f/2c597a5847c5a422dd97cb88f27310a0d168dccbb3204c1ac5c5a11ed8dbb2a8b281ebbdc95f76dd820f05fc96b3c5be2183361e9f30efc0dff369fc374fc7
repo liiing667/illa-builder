@@ -1,0 +1,35 @@
+import { Popover as BasePopover } from '@base-ui/react/popover';
+import { type PopoverVariant } from './classes.js';
+export type RootProps = BasePopover.Root.Props;
+/** Groups a trigger and its popover. */
+export declare const Root: typeof BasePopover.Root;
+export interface TriggerProps extends BasePopover.Trigger.Props {
+}
+/** Opens the popover. Usually `render={<Button />}`. */
+export declare const Trigger: import("react").ForwardRefExoticComponent<Omit<TriggerProps, "ref"> & import("react").RefAttributes<HTMLButtonElement>>;
+type PositionerProps = Pick<BasePopover.Positioner.Props, 'side' | 'align' | 'collisionAvoidance' | 'collisionBoundary' | 'sticky' | 'anchor' | 'positionMethod' | 'disableAnchorTracking'>;
+export interface PopupProps extends BasePopover.Popup.Props, PositionerProps {
+    /** Where the popover is portaled to. Default `document.body`. */
+    container?: BasePopover.Portal.Props['container'];
+    /**
+     * `panel` (default) pads its content `space-4` and stacks it `space-3` apart.
+     * `list` holds rows, such as an account menu with a header: a Menu's
+     * 6px outer padding and no gap, for rows with `menuClasses().item`.
+     */
+    variant?: PopoverVariant;
+}
+/** The panel: a bordered surface, `popover-width` wide. */
+export declare const Popup: import("react").ForwardRefExoticComponent<Omit<PopupProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;
+export interface TitleProps extends BasePopover.Title.Props {
+}
+/** The popover's heading, an `<h2>`. Names the popup for screen readers. */
+export declare const Title: import("react").ForwardRefExoticComponent<Omit<TitleProps, "ref"> & import("react").RefAttributes<HTMLHeadingElement>>;
+export interface DescriptionProps extends BasePopover.Description.Props {
+}
+/** One line under the title, a `<p>`. */
+export declare const Description: import("react").ForwardRefExoticComponent<Omit<DescriptionProps, "ref"> & import("react").RefAttributes<HTMLParagraphElement>>;
+export interface CloseProps extends BasePopover.Close.Props {
+}
+/** Closes the popover. Usually `render={<Button />}`. */
+export declare const Close: import("react").ForwardRefExoticComponent<Omit<CloseProps, "ref"> & import("react").RefAttributes<HTMLButtonElement>>;
+export {};

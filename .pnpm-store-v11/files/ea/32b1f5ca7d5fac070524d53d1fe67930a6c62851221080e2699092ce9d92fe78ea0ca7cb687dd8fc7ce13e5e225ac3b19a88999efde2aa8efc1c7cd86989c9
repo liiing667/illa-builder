@@ -1,0 +1,40 @@
+/// <reference types="node" />
+/// <reference types="node" />
+import url from 'node:url';
+import type { Release, ShellCheckArchive } from "../types/index.js";
+/**
+ * Build URL arguments.
+ */
+export type BuildURLArgs = {
+    /**
+     * Base URL.
+     */
+    baseURL?: url.URL;
+    /**
+     * Token.
+     */
+    token?: string;
+    /**
+     * Release.
+     */
+    release?: Release;
+    /**
+     * OS platform.
+     */
+    platform?: NodeJS.Platform;
+    /**
+     * CPU architecture.
+     */
+    architecture?: NodeJS.Architecture;
+    /**
+     * Archive.
+     */
+    archive?: ShellCheckArchive;
+};
+/**
+ * Build URL.
+ *
+ * @param args - Arguments.
+ * @returns Download URL.
+ */
+export declare function buildURL(args?: BuildURLArgs): Promise<url.URL>;

@@ -1,0 +1,27 @@
+/**
+ * Logger level.
+ */
+export var LoggerLevel;
+(function (LoggerLevel) {
+    /**
+     * Off level.
+     * Turn off logging.
+     */
+    LoggerLevel["OFF"] = "off";
+    /**
+     * Debug level.
+     */
+    LoggerLevel["DEBUG"] = "debug";
+    /**
+     * Informational level.
+     */
+    LoggerLevel["INFO"] = "info";
+    /**
+     * Warning level.
+     */
+    LoggerLevel["WARN"] = "warn";
+    /**
+     * Error level.
+     */
+    LoggerLevel["ERROR"] = "error";
+})(LoggerLevel || (LoggerLevel = {}));

@@ -38,6 +38,10 @@ import {
 } from "@/redux/currentApp/components/componentsState"
 import { RootState } from "@/store"
 import { buildTreeByMapNode } from "@/utils/componentNode/flatTree"
+import {
+  PageBatchDeletePayload,
+  PageBatchRestorePayload,
+} from "@/utils/pageBatchChangeAction"
 
 export const componentsAsync = (
   reduxAction: string,
@@ -536,6 +540,99 @@ export const componentsAsync = (
           teamID,
           uid,
           [deletePayload.displayName],
+        ),
+      )
+      break
+    }
+    case "deletePageBatchReducer": {
+      const deletePayload = payload as PageBatchDeletePayload
+      const rootNode = buildTreeByMapNode("root", nextComponents)
+      if (!rootNode) break
+      const deletedNodeNames =
+        deletePayload.impactSet?.impactedNodeNames ??
+        deletePayload.pageNames
+      const rootNodeUpdateWSPayload =
+        transformComponentReduxPayloadToWsPayload(rootNode)
+      Connection.getTextRoom("app", currentAppID)?.send(
+        getTextMessagePayload(
+          TextSignal.UPDATE_STATE,
+          TextTarget.COMPONENTS,
+          true,
+          null,
+          teamID,
+          uid,
+          rootNodeUpdateWSPayload,
+        ),
+      )
+      Connection.getTextRoom("app", currentAppID)?.send(
+        getTextMessagePayload(
+          TextSignal.DELETE_STATE,
+          TextTarget.COMPONENTS,
+          true,
+          action,
+          teamID,
+          uid,
+          deletedNodeNames,
+        ),
+      )
+      if (deletePayload.impactSet) {
+        const affectedActionNames = new Set(
+          deletePayload.impactSet.impactedActionDisplayNames,
+        )
+        const changedActions = nextRootState.currentApp.action.filter(
+          (action) => affectedActionNames.has(action.displayName),
+        )
+        Connection.getTextRoom("app", currentAppID)?.send(
+          getTextMessagePayload(
+            TextSignal.BROADCAST_ONLY,
+            TextTarget.ACTION,
+            true,
+            null,
+            teamID,
+            uid,
+            changedActions,
+          ),
+        )
+      }
+      break
+    }
+    case "addPageBatchReducer": {
+      const restorePayload = payload as PageBatchRestorePayload
+      const rootNode = buildTreeByMapNode("root", nextComponents)
+      if (!rootNode) break
+      const rootNodeUpdateWSPayload =
+        transformComponentReduxPayloadToWsPayload(rootNode)
+      Connection.getTextRoom("app", currentAppID)?.send(
+        getTextMessagePayload(
+          TextSignal.UPDATE_STATE,
+          TextTarget.COMPONENTS,
+          true,
+          null,
+          teamID,
+          uid,
+          rootNodeUpdateWSPayload,
+        ),
+      )
+      Connection.getTextRoom("app", currentAppID)?.send(
+        getTextMessagePayload(
+          TextSignal.CREATE_STATE,
+          TextTarget.COMPONENTS,
+          true,
+          action,
+          teamID,
+          uid,
+          restorePayload.impactSet.pageNodes,
+        ),
+      )
+      Connection.getTextRoom("app", currentAppID)?.send(
+        getTextMessagePayload(
+          TextSignal.BROADCAST_ONLY,
+          TextTarget.ACTION,
+          true,
+          null,
+          teamID,
+          uid,
+          restorePayload.impactSet.actionSnapshots,
         ),
       )
       break

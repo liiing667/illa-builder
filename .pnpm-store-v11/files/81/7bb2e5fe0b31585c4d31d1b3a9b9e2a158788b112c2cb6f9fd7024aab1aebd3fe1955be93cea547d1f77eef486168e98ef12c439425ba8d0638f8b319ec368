@@ -1,0 +1,217 @@
+/*! Icons from Lucide (lucide-static 1.55.0), https://lucide.dev
+ * ISC License. Copyright (c) 2026 Lucide Icons and Contributors.
+ * Permission to use, copy, modify, and/or distribute this software for any
+ * purpose with or without fee is hereby granted, provided that the above
+ * copyright notice and this permission notice appear in all copies.
+ * THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+ * WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+ * MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ * ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+ * WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ * ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+ * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+ */
+/** An icon: a string is shown as text, an element (such as an `<svg>`) is cloned for every place it appears. */
+export type Icon = string | Element;
+/** One SVG child: a path's `d`, or a tag and its attributes. */
+type IconChild = string | readonly [tag: string, attrs: Readonly<Record<string, string>>];
+/** The built-in icons, by the `labels` key of the control that shows them (see IconName). The comment names the Lucide icon. */
+declare const ICONS: {
+    /** `type` */
+    text: string[];
+    /** `heading-1` */
+    heading1: string[];
+    /** `heading-2` */
+    heading2: string[];
+    /** `heading-3` */
+    heading3: string[];
+    /** `heading-4` */
+    heading4: string[];
+    /** `list` */
+    bulletList: string[];
+    /** `list-ordered` */
+    numberedList: string[];
+    /** `list-todo` */
+    todoList: (string | [string, {
+        x: string;
+        y: string;
+        width: string;
+        height: string;
+        rx: string;
+    }])[];
+    /** `text-quote` */
+    quote: string[];
+    /** `info`, as a Note callout */
+    callout: (string | [string, {
+        cx: string;
+        cy: string;
+        r: string;
+    }])[];
+    /** `info` */
+    calloutNote: (string | [string, {
+        cx: string;
+        cy: string;
+        r: string;
+    }])[];
+    /** `lightbulb` */
+    calloutTip: string[];
+    /** `message-square-warning` */
+    calloutImportant: string[];
+    /** `triangle-alert` */
+    calloutWarning: string[];
+    /** `octagon-alert` */
+    calloutCaution: string[];
+    /** `list-collapse` */
+    details: string[];
+    /** `square-code` */
+    code: (string | [string, {
+        x: string;
+        y: string;
+        width: string;
+        height: string;
+        rx: string;
+    }])[];
+    /** `table` */
+    table: (string | [string, {
+        width: string;
+        height: string;
+        x: string;
+        y: string;
+        rx: string;
+    }])[];
+    /** `minus` */
+    divider: string[];
+    /** `copy` */
+    duplicate: (string | [string, {
+        width: string;
+        height: string;
+        x: string;
+        y: string;
+        rx: string;
+        ry: string;
+    }])[];
+    /** `copy` */
+    copyCode: (string | [string, {
+        width: string;
+        height: string;
+        x: string;
+        y: string;
+        rx: string;
+        ry: string;
+    }])[];
+    /** `check` */
+    copied: string[];
+    /** `trash` */
+    delete: readonly IconChild[];
+    /** `arrow-up` */
+    addRowAbove: string[];
+    /** `arrow-up`: a footnote's backlink to its reference. */
+    backToReference: string[];
+    /** `arrow-down` */
+    addRowBelow: string[];
+    /** `arrow-left` */
+    addColumnLeft: string[];
+    /** `arrow-right` */
+    addColumnRight: string[];
+    /** `text-align-start`, the table menu's Align row */
+    align: string[];
+    /** `text-align-start` */
+    alignLeft: string[];
+    /** `text-align-center` */
+    alignCenter: string[];
+    /** `text-align-end` */
+    alignRight: string[];
+    /** `align-start-vertical`, an image block's Align row and its Left item */
+    imageAlignLeft: (string | [string, {
+        width: string;
+        height: string;
+        x: string;
+        y: string;
+        rx: string;
+    }])[];
+    /** `align-center-vertical` */
+    imageAlignCenter: string[];
+    /** `align-end-vertical` */
+    imageAlignRight: (string | [string, {
+        width: string;
+        height: string;
+        x: string;
+        y: string;
+        rx: string;
+    }])[];
+    /** `rotate-ccw` */
+    resetImageSize: string[];
+    /** `text-cursor-input` */
+    altText: string[];
+    /** `trash` */
+    deleteRow: readonly IconChild[];
+    /** `trash` */
+    deleteColumn: readonly IconChild[];
+    /** `bold` */
+    bold: string[];
+    /** `italic` */
+    italic: [string, {
+        x1: string;
+        x2: string;
+        y1: string;
+        y2: string;
+    }][];
+    /** `strikethrough` */
+    strike: (string | [string, {
+        x1: string;
+        x2: string;
+        y1: string;
+        y2: string;
+    }])[];
+    /** `code` */
+    inlineCode: string[];
+    /** `external-link` */
+    openLink: string[];
+    /** `copy` */
+    copyLink: (string | [string, {
+        width: string;
+        height: string;
+        x: string;
+        y: string;
+        rx: string;
+        ry: string;
+    }])[];
+    /** `pencil` */
+    editLink: string[];
+    /** `unlink` */
+    removeLink: string[];
+    /** `link` */
+    link: string[];
+    /** `image-off` */
+    imageUnavailable: (string | [string, {
+        x1: string;
+        x2: string;
+        y1: string;
+        y2: string;
+    }])[];
+    /** `chevron-down`, after the icon of a toolbar button that opens a menu */
+    chevronDown: string[];
+    /** `check`, after the current item of a menu */
+    selected: string[];
+    /** `chevron-right`, at the end of a menu row that opens a submenu */
+    chevronRight: string[];
+    /** `grip-vertical` */
+    blockHandle: [string, {
+        cx: string;
+        cy: string;
+        r: string;
+    }][];
+};
+/**
+ * Names of the built-in icons. Each is the `labels` key of the control that
+ * shows it, except `chevronDown`, `chevronRight` and `selected`, which are
+ * parts of controls, and `imageAlignLeft`, `imageAlignCenter` and
+ * `imageAlignRight`, an image block's Align choices.
+ */
+export type IconName = keyof typeof ICONS;
+export type Icons = Partial<Record<IconName, Icon>>;
+/** Builds the built-in icon `name` as a new `<svg class="mbe-icon">`. */
+export declare function builtinIcon(doc: Document, name: IconName): SVGSVGElement;
+/** The content of an icon slot: text, a clone of an element, or nothing. */
+export declare function iconNode(doc: Document, icon: Icon | undefined): Node | null;
+export {};

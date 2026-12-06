@@ -1,0 +1,51 @@
+import { Select as BaseSelect } from '@base-ui/react/select';
+import { type ReactNode } from 'react';
+import type { IconElement, Size } from '../../types.js';
+export type RootProps<Value, Multiple extends boolean | undefined = false> = BaseSelect.Root.Props<Value, Multiple> & {
+    size?: Exclude<Size, 'xs'>;
+};
+/** Groups the trigger and the list, and holds the value. Pass `items` so `Value` shows labels, not raw values. */
+export declare function Root<Value, Multiple extends boolean | undefined = false>({ size, ...props }: RootProps<Value, Multiple>): import("react/jsx-runtime").JSX.Element;
+export interface TriggerProps extends BaseSelect.Trigger.Props {
+    /**
+     * `neutral` (default) is a flat key, for a value in a form. `ghost` is a
+     * flat row that fills with `hover`, for a switcher in a sidebar or toolbar.
+     */
+    variant?: 'neutral' | 'ghost';
+}
+/** A neutral key that shows the value, with a chevron at the end. Holds `Value`. */
+export declare const Trigger: import("react").ForwardRefExoticComponent<Omit<TriggerProps, "ref"> & import("react").RefAttributes<HTMLButtonElement>>;
+export interface ValueProps extends BaseSelect.Value.Props {
+}
+/** The chosen item's label, or `placeholder` in `text-secondary`. */
+export declare const Value: import("react").ForwardRefExoticComponent<Omit<ValueProps, "ref"> & import("react").RefAttributes<HTMLSpanElement>>;
+type PositionerProps = Pick<BaseSelect.Positioner.Props, 'side' | 'align' | 'collisionAvoidance' | 'collisionBoundary' | 'sticky' | 'anchor' | 'positionMethod' | 'disableAnchorTracking' | 'alignItemWithTrigger'>;
+export interface PopupProps extends BaseSelect.Popup.Props, PositionerProps {
+    /** Where the list is portaled to. Default `document.body`. */
+    container?: BaseSelect.Portal.Props['container'];
+}
+/**
+ * The list of items. By default it opens below the trigger, aligned to its
+ * start edge. `alignItemWithTrigger` can opt into value-aligned positioning.
+ */
+export declare const Popup: import("react").ForwardRefExoticComponent<Omit<PopupProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;
+export interface ItemProps extends BaseSelect.Item.Props {
+    /** A decorative element before the label, such as a Lucide icon, emoji or identity mark. */
+    icon?: IconElement;
+    children?: ReactNode;
+}
+/** One option, with a check at the end when chosen. */
+export declare const Item: import("react").ForwardRefExoticComponent<Omit<ItemProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;
+export interface GroupProps extends BaseSelect.Group.Props {
+}
+/** A labeled set of items. */
+export declare const Group: import("react").ForwardRefExoticComponent<Omit<GroupProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;
+export interface GroupLabelProps extends BaseSelect.GroupLabel.Props {
+}
+/** The name of a Group. */
+export declare const GroupLabel: import("react").ForwardRefExoticComponent<Omit<GroupLabelProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;
+export interface SeparatorProps extends BaseSelect.Separator.Props {
+}
+/** A line between groups of items. */
+export declare const Separator: import("react").ForwardRefExoticComponent<Omit<SeparatorProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;
+export {};

@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../src/internal/class-name.ts"],
+  "sourcesContent": ["/** Joins class names, skipping empty ones. */\nexport function cx(...names: (string | false | null | undefined)[]) {\n  return names.filter(Boolean).join(' ');\n}\n\n/**\n * Puts our classes before the app's `className`, which Base UI lets be a\n * function of the part's state.\n */\nexport function withClass<State>(ours: string, theirs: string | ((state: State) => string | undefined) | undefined) {\n  if (typeof theirs === 'function') return (state: State) => cx(ours, theirs(state));\n  return cx(ours, theirs);\n}\n"],
+  "mappings": ";AACO,SAASA,KAAMC,EAA8C,CAClE,OAAOA,EAAM,OAAO,OAAO,EAAE,KAAK,GAAG,CACvC,CAMO,SAASC,EAAiBC,EAAcC,EAAqE,CAClH,OAAI,OAAOA,GAAW,WAAoBC,GAAiBL,EAAGG,EAAMC,EAAOC,CAAK,CAAC,EAC1EL,EAAGG,EAAMC,CAAM,CACxB",
+  "names": ["cx", "names", "withClass", "ours", "theirs", "state"]
+}

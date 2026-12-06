@@ -1,0 +1,784 @@
+import * as cmd from './commands.js';
+import { type ChangeKind } from './history.js';
+import { type Labels } from './labels.js';
+import { type Icons } from './icons.js';
+import { type MarkdownOptions } from './markdown/options.js';
+import type { Extension } from './extension.js';
+import { type SuggestionState } from './suggest/controller.js';
+import { type Widget, type WidgetRender } from './widgets.js';
+import { type Block, type CalloutType, type EditorState, type HeadingLevel, type Position, type Selection } from './model.js';
+import { type ToolbarItem } from './ui/toolbar.js';
+import { type ResolveUrl } from './view/dom.js';
+import { type SanitizeHtml } from './view/html.js';
+import { type Theme } from './theme.js';
+import { type EditorMode } from './sourceMode.js';
+export interface EditorOptions {
+    /** The element the editor renders into. */
+    element: HTMLElement;
+    /** Initial Markdown. */
+    content?: string;
+    /** Markdown dialect: `breaks` and `setext`. Fixed for the editor's lifetime. */
+    markdown?: MarkdownOptions;
+    /** Extensions, such as `math()` and `footnotes()`. Earlier extensions take priority. Fixed for the editor's lifetime. */
+    extensions?: readonly Extension[];
+    /** Shown when the document is empty. */
+    placeholder?: string;
+    /** Default true. */
+    editable?: boolean;
+    /** While `editable` is false, lets the user tick and untick task items. Default false. */
+    taskToggle?: boolean;
+    /** `'source'` shows the whole document as its Markdown text. Default `'rich'`. */
+    mode?: EditorMode;
+    /**
+     * In source mode, Enter continues a list or task item and Tab and
+     * Shift+Tab nest list items. `false` makes Enter insert a line break and
+     * Tab indent as in a code block. Default true. Fixed for the editor's lifetime.
+     */
+    smartLists?: boolean;
+    /**
+     * In source mode, the Markdown syntax is highlighted: markers dimmed,
+     * strong text bold, emphasis italic, headings heavier, code and URLs
+     * tinted (classes `mbe-src-*`). `false` leaves the text plain; the
+     * extensions' decorations show either way. Default true. Fixed for the
+     * editor's lifetime.
+     */
+    sourceHighlighting?: boolean;
+    /** Focus on creation: `true` or `'start'` puts the caret at the start, `'end'` at the end. */
+    autofocus?: boolean | 'start' | 'end';
+    /** Attributes for the editable root, such as `autocorrect` or `aria-label`. */
+    attributes?: Readonly<Record<string, string>>;
+    /**
+     * Maps a link's or image's URL to the URL to use, or null to drop it: the
+     * link is not clickable, the image has no `src`. The saved Markdown keeps
+     * the original. Default `defaultResolveUrl`: relative URLs, `http`, `https`,
+     * `mailto` and `tel`.
+     */
+    resolveUrl?: ResolveUrl;
+    /** `referrerpolicy` for images, such as `no-referrer`. Fixed for the editor's lifetime. */
+    referrerPolicy?: ReferrerPolicy;
+    /**
+     * Renders raw HTML: the editor parses an HTML block or an inline run with
+     * the browser's parser and this decides what of the tree reaches the page.
+     * Without it, HTML shows as its source. See `SanitizeHtml`. Fixed for the
+     * editor's lifetime.
+     */
+    sanitizeHtml?: SanitizeHtml;
+    /** A copy button on code blocks, which copies the code. Default true. Fixed for the editor's lifetime. */
+    codeCopy?: boolean;
+    /**
+     * Element ids for the document's headings, for in-page links and an
+     * outline: called with every heading in order, returns an id (or
+     * undefined) for each. Called again when the document changes. Fixed for
+     * the editor's lifetime.
+     */
+    headingIds?: (headings: readonly {
+        readonly text: string;
+        readonly level: HeadingLevel;
+    }[]) => readonly (string | undefined)[];
+    /**
+     * Called when a link is clicked to be opened: a plain click while read-only,
+     * Mod+click while editing. Return true to handle it, for example to route an
+     * in-app link; otherwise the editor opens `href` in a new tab.
+     */
+    onLinkClick?: (ctx: {
+        readonly editor: Editor;
+        readonly href: string;
+        readonly event: MouseEvent;
+    }) => boolean | void;
+    /** Classes for rendered elements, colors and fonts, and the color scheme. See `Theme`. */
+    theme?: Theme;
+    /** Overrides UI strings. */
+    labels?: Partial<Labels>;
+    /** Replaces built-in icons, by the `labels` key of the same control. A string is shown as text; an element is cloned. */
+    icons?: Icons;
+    /**
+     * Shows the formatting toolbar on selection. Default true. `items` picks
+     * its controls; they always appear in the built-in order.
+     */
+    toolbar?: boolean | {
+        items?: readonly ToolbarItem[];
+    };
+    /**
+     * Shows the link card while editing: the link's URL and buttons to open,
+     * copy, edit and remove it, when the pointer rests on a link or the caret
+     * is inside one. Default true.
+     */
+    linkCard?: boolean;
+    /**
+     * The element menus, the toolbar and other popups are appended to.
+     * Default: the nearest open `<dialog>` or `aria-modal` ancestor of
+     * `element`, else `document.body`.
+     */
+    popupContainer?: HTMLElement;
+    /** IDs of built-in slash menu items to show, in order, or false for no slash menu. See SLASH_ITEM_IDS. */
+    slashMenu?: false | readonly SlashItemId[];
+    /**
+     * Shows `labels.slashHint` in the empty paragraph that has the caret.
+     * Default false. Has no effect when `slashMenu` is false. Fixed for the
+     * editor's lifetime.
+     */
+    slashHint?: boolean;
+    /** Shortcut for `on('change')`, with the new Markdown. */
+    onChange?: (markdown: string, editor: Editor) => void;
+    /** Shortcut for `on('submit')`, with the current Markdown. */
+    onSubmit?: (markdown: string, editor: Editor) => void;
+    onFocus?: (editor: Editor) => void;
+    onBlur?: (editor: Editor) => void;
+}
+/** Options that `setOptions` can change while the editor runs. */
+export type RuntimeOptions = Pick<EditorOptions, 'placeholder' | 'editable' | 'taskToggle' | 'mode' | 'attributes' | 'resolveUrl' | 'onLinkClick' | 'theme' | 'extensions'>;
+export interface EditorEvents {
+    /** After document changes, at most once per animation frame. */
+    change: {
+        editor: Editor;
+    };
+    /** The selection moved or the document changed. */
+    selectionChange: {
+        editor: Editor;
+    };
+    focus: {
+        editor: Editor;
+        event: FocusEvent;
+    };
+    blur: {
+        editor: Editor;
+        event: FocusEvent;
+    };
+    /** Mod-Enter or Ctrl-Enter. */
+    submit: {
+        editor: Editor;
+    };
+    /** The autocomplete popup opened, closed, or changed its query, items, highlight or loading state. */
+    suggestionChange: {
+        editor: Editor;
+        state: SuggestionState | null;
+    };
+}
+export interface SuggestionApi {
+    /** The open suggestion: its query, range, items and highlighted item. Null when none is open. */
+    readonly state: SuggestionState | null;
+    /**
+     * Opens the popup for the token at the caret, as Ctrl+Space does, even
+     * where typing would not open it. With `name`, only that suggestion.
+     * Returns false when there is no token at the caret.
+     */
+    open(name?: string): boolean;
+    /** Closes the popup and keeps it closed for this token, as Escape does. */
+    close(): void;
+    /** Moves the highlight by `delta` items, wrapping around, as the arrow keys do. */
+    move(delta: number): void;
+    /** Picks the item at `index`, or the highlighted one, as Enter does. Returns false when there is none. */
+    accept(index?: number): boolean;
+}
+/** Names `isActive` and `getAttributes` understand. */
+export type ActiveName = 'bold' | 'italic' | 'strike' | 'code' | 'link' | 'paragraph' | 'heading' | 'bulletList' | 'orderedList' | 'taskList' | 'blockquote' | 'codeBlock' | 'table' | 'divider' | 'raw'
+/** The title of a collapsible section. */
+ | 'details'
+/** The selection is exactly one image. */
+ | 'image';
+/** A position that survives reloading the same Markdown: a block index and an offset. */
+export interface PositionJSON {
+    readonly block: number;
+    readonly offset: number;
+    readonly cell?: {
+        readonly row: number;
+        readonly col: number;
+    };
+}
+export interface SelectionJSON {
+    readonly anchor: PositionJSON;
+    readonly focus: PositionJSON;
+}
+/** Where `insertMarkdown` inserts. A widget means after the widget's block. */
+export type InsertTarget = 'selection' | 'end' | Position | Widget;
+export interface InsertMarkdownOptions {
+    /** Default `'selection'`, which replaces the selection like a paste. A position, a widget or `'end'` replaces nothing. */
+    at?: InsertTarget;
+    /** Insert as separate blocks even when the Markdown is a single paragraph. Default false. */
+    block?: boolean;
+    /** `'end'` (default) puts the caret after the inserted content; `'keep'` keeps the selection. */
+    select?: 'end' | 'keep';
+}
+/** Commands on `editor.commands`. Each applies one change, records one undo step, and returns true if it did something. */
+export interface EditorCommands {
+    toggleBold(): boolean;
+    toggleItalic(): boolean;
+    toggleStrike(): boolean;
+    toggleCode(): boolean;
+    setParagraph(): boolean;
+    toggleHeading(attrs: {
+        level: HeadingLevel;
+    }): boolean;
+    toggleBulletList(): boolean;
+    toggleOrderedList(): boolean;
+    toggleTaskList(): boolean;
+    toggleBlockquote(): boolean;
+    /** Turns the selected blocks into a callout of `type` (default `note`), or back into paragraphs when they are one already. */
+    toggleCallout(attrs?: {
+        type?: CalloutType;
+    }): boolean;
+    /** Changes the type of the callout with the caret, or turns the quote with the caret into a callout; `null` makes it a plain quote. */
+    setCallout(attrs: {
+        type: CalloutType | null;
+    }): boolean;
+    /** Turns the block with the caret into the title of a collapsible section with an empty body, or, on a title, removes the section and keeps its blocks. */
+    toggleDetails(): boolean;
+    toggleCodeBlock(attrs?: {
+        language?: string;
+    }): boolean;
+    setLink(attrs: {
+        href: string;
+    }): boolean;
+    unsetLink(): boolean;
+    /**
+     * Changes the selected image (see `isActive('image')`): its alt text, its
+     * title, its alignment (shown on image blocks), or its width in CSS pixels.
+     * `null` removes the title, the alignment or the width.
+     */
+    updateImage(attrs: cmd.ImageChange): boolean;
+    /** Inserts plain text at the selection, or in place of `range` (for example a suggestion's range). */
+    insertText(text: string, options?: {
+        range?: {
+            from: Position;
+            to: Position;
+        };
+    }): boolean;
+    /**
+     * Inserts a token such as `#tag` at the caret as a word of its own: with a
+     * space before it unless the caret is at the start of the text or after
+     * whitespace, and a space after it, reusing one that is already there; the
+     * caret ends after that space. Selected text is kept. The token is plain
+     * text in a code block or source mode, as typed text is. Does nothing, and
+     * returns false, while an input method is composing.
+     */
+    insertToken(text: string): boolean;
+    insertMarkdown(markdown: string, options?: InsertMarkdownOptions): boolean;
+    insertTable(attrs?: {
+        rows?: number;
+        cols?: number;
+    }): boolean;
+    insertDivider(): boolean;
+    indent(): boolean;
+    outdent(): boolean;
+    undo(): boolean;
+    redo(): boolean;
+    selectAll(): boolean;
+    /** Selects the blocks the selection touches as whole blocks (block selection). Escape does this. */
+    selectBlocks(): boolean;
+    focus(position?: 'start' | 'end' | Position): boolean;
+    blur(): boolean;
+    /** Scrolls the caret (the selection's focus end) into view, in scrolling containers and the window. */
+    scrollIntoView(): boolean;
+}
+export declare const SLASH_ITEM_IDS: readonly ["text", "heading1", "heading2", "heading3", "heading4", "bulletList", "numberedList", "todoList", "quote", "callout", "details", "code", "table", "divider"];
+export type SlashItemId = (typeof SLASH_ITEM_IDS)[number];
+export declare class Editor {
+    /** The editable element the editor renders into: `options.element`, or for `useEditor`, the element `<EditorContent>` mounts. */
+    readonly root: HTMLElement;
+    readonly commands: EditorCommands;
+    /** The autocomplete popup of `suggestion()` extensions and the slash menu. */
+    readonly suggestion: SuggestionApi;
+    private current;
+    /** The Markdown the document was loaded from; unchanged blocks are saved as this text. */
+    private source;
+    /** The Markdown dialect: options plus the syntax of extensions. */
+    private readonly markdown;
+    private readonly history;
+    /** Rich blocks, or the whole document as text in one block (see sourceMode.ts). */
+    private modeValue;
+    /** A mode switch asked for during a composition, applied when it settles. */
+    private pendingMode;
+    private readonly renderer;
+    private composing;
+    /**
+     * The current composition, kept until its block is rendered again: its
+     * block, the marks for composed text, and whether it has an undo step yet.
+     */
+    private composition;
+    private pendingMarkdown;
+    /**
+     * The last Markdown shortcut that typing applied: the state with the typed
+     * characters, and the state the shortcut made. Backspace right after it
+     * goes back to the typed characters.
+     */
+    private shortcut;
+    /** Blocks the browser edited during a composition that ended, rendered again on the next frame. */
+    private readonly unsettled;
+    private settleFrame;
+    private readOnly;
+    private wasReadOnly;
+    /** Task checkboxes stay usable while read-only. */
+    private taskToggle;
+    private readonly smartLists;
+    private readonly sourceHighlighting;
+    /** Source mode's decorations, computed once per text; a long text gets them a moment after the keystroke (see `SourceHighlighter`). */
+    private readonly sourceHighlighter;
+    private readonly options;
+    /** The extensions in priority order, ending with the default keymap unless one was given. */
+    private readonly extensions;
+    private readonly bindings;
+    private runtime;
+    /** The merged theme classes, serialized, to skip re-rendering when they did not change. */
+    private classesKey;
+    /** Custom properties the theme's tokens set on the root. */
+    private tokenNames;
+    private readonly listeners;
+    private readonly cleanup;
+    private widgets;
+    private changeFrame;
+    private plainPasteNext;
+    private destroyed;
+    private focused;
+    /** A mouse button is down in the editor. Rendered views keep their state until it is released, so a drag is not disturbed. */
+    private pointerDown;
+    /** The selection the formatting or image toolbar was closed for with Escape. It stays closed until the selection changes. */
+    private toolbarClosedFor;
+    /** Handling a key press, typed text, a paste or a drop: changes then scroll the caret into view. */
+    private typing;
+    /**
+     * A caret key the browser is handling: the block the caret was in, the
+     * caret's x, and 1 or -1 for a plain ArrowDown or ArrowUp. The next
+     * selection change checks where the caret went (see `onSelectionChange`).
+     */
+    private caretKey;
+    /** Suggestion menus from extensions, then the slash menu (see suggest/controller.ts). */
+    private readonly suggestions;
+    private readonly blockMenu;
+    private readonly toolbar;
+    private readonly imageToolbar;
+    /** The link popover, and the field for an image's alt text. */
+    private readonly inputPopover;
+    private readonly blockHandle;
+    /** Collapsible sections shown collapsed, by the ID of their title. View state: not saved, not undone. */
+    private readonly collapsed;
+    private readonly linkCard;
+    private readonly resizeHandles;
+    /** The selected image's element, which carries the selected class. */
+    private selectedImageEl;
+    private hintEl;
+    /**
+     * The block selection, by block ID, or null for a text selection. While it
+     * is set, the model selection spans the selected blocks, so block type,
+     * indent and mark commands apply to all of them, and the browser selection
+     * is a hidden caret at the start of the head block.
+     */
+    private blockSel;
+    /** Block elements that carry the selected class. */
+    private selectedEls;
+    /** The ids `headingIds` gave the headings of `doc`, by block ID. */
+    private headingIdsFor;
+    /** `redecorate()` was called during a composition; it runs when the composition settles. */
+    private redecoratePending;
+    /** The frame that renders blocks again after their views settled. */
+    private viewFrame;
+    constructor(options: EditorOptions);
+    /** The document as Markdown. Blocks that were not edited are written exactly as they were loaded. */
+    getMarkdown(): string;
+    /**
+     * Replaces the whole document. Does not emit `change`. By default clears
+     * undo history; with `history: 'keep'` the replacement is one undo step.
+     * During IME composition the latest replacement waits for the final input.
+     */
+    setMarkdown(markdown: string, options?: {
+        history?: 'clear' | 'keep';
+    }): void;
+    /** True when the document holds only empty paragraphs. */
+    get isEmpty(): boolean;
+    /** The document and selection. Immutable; every change replaces it. */
+    get state(): EditorState;
+    /** True while an input method (IME) is composing text. Replacing the document now would break the composition. */
+    get isComposing(): boolean;
+    /** `'rich'` or `'source'`: the mode the editor shows now. */
+    get mode(): EditorMode;
+    get isEditable(): boolean;
+    /** True after `destroy()`. The editor then ignores every call that would change it; `getMarkdown()` still returns its last Markdown. */
+    get isDestroyed(): boolean;
+    /** True if `name` applies at the selection: a mark on the selected text, or the type of the block with the caret. */
+    isActive(name: ActiveName, attrs?: Readonly<Record<string, unknown>>): boolean;
+    /** Attributes of `name` at the selection: `src`, `alt`, `title`, `align`, `width`, `height` and `block` (true for an image block) for a selected image, `href` for a link, `level` for a heading, `language` for a code block, `checked` for a task, `syntax` for a raw block, `callout` for a callout, `open` (saved as `<details open>`) and `collapsed` (shown collapsed now) for a section title. */
+    getAttributes(name: ActiveName): Record<string, unknown>;
+    getSelection(): Selection;
+    /**
+     * Moves the selection. Accepts a Selection or a SelectionJSON. A value
+     * that does not fit the document is clamped to the nearest valid position;
+     * a value that is not a selection at all is ignored and returns false.
+     */
+    setSelection(selection: Selection | SelectionJSON): boolean;
+    /** The selection as JSON-safe data that survives reloading the same Markdown. */
+    selectionToJSON(): SelectionJSON;
+    hasFocus(): boolean;
+    /**
+     * Shows app UI after the block that contains `at`. The widget is never
+     * saved and is not part of undo history. It moves with its block; if the
+     * block is deleted, it moves to the nearest remaining block.
+     */
+    addWidget(options: {
+        at: Position | 'end';
+        render: WidgetRender;
+    }): Widget;
+    /**
+     * Moves widgets whose block is gone. `byIndex` (after setMarkdown, when
+     * every block is new) keeps the same block index; otherwise a widget moves
+     * to the nearest earlier block that remains, or else the nearest later one.
+     */
+    private relocateWidgets;
+    /** Focuses the editor at the current selection. */
+    focus(): void;
+    blur(): void;
+    /**
+     * Changes `placeholder`, `editable`, `taskToggle`, `attributes`,
+     * `resolveUrl`, `onLinkClick` or `theme`. `extensions` only updates the callbacks of
+     * `suggestion()` extensions (`items`, `command`, `match`, `allow`), matched
+     * by name; other changes to extensions need a new editor.
+     */
+    setOptions(options: RuntimeOptions): void;
+    /**
+     * Shows the document as blocks or as its Markdown text. The text does not
+     * change, so this emits no `change` and records no undo step. During a
+     * composition the switch waits for it to settle.
+     */
+    private setMode;
+    /** Rich blocks to text: the text is `getMarkdown()`; the selection and widgets keep their blocks. */
+    private enterSource;
+    /** Text to rich blocks, loaded as `setMarkdown` does, so the text saves byte for byte. */
+    private leaveSource;
+    /** Loads text as the document's blocks, with an empty paragraph for empty text, and makes its source current. */
+    private loadSource;
+    /** A history entry, in the current mode: an entry made in the other mode is serialized or loaded. */
+    private restore;
+    /** Subscribes to an event. Returns a function that unsubscribes. */
+    on<K extends keyof EditorEvents>(type: K, handler: (payload: EditorEvents[K]) => void): () => void;
+    private emit;
+    private applyRuntime;
+    /** Sets the theme. Returns true when every block must re-render, for new classes. */
+    private applyTheme;
+    /** Applies a command (a pure function of the state), records history, re-renders, and emits events. */
+    run(command: (state: EditorState) => EditorState | null, kind?: ChangeKind): boolean;
+    private createCommands;
+    /** `insertMarkdown` in source mode: the Markdown is inserted as text. */
+    private insertSourceMarkdown;
+    private undo;
+    private redo;
+    /**
+     * The rectangle for a selection with no text to measure (an empty block, or
+     * a caret next to an atom): the box of the content at `pos`. In source mode
+     * an empty line is an element of its own inside the text, so the box of the
+     * element at `node` stands in when it is one: the whole text's box would put
+     * the caret at the top of the document and scroll the view there.
+     */
+    private emptyRect;
+    /** Scrolls the editor and the elements around it so the caret is visible. */
+    private scrollCaretIntoView;
+    destroy(): void;
+    private apply;
+    private commit;
+    /** Emits a pending change now, so a submit or blur handler sees the latest Markdown. */
+    private flushChange;
+    private scheduleChange;
+    private emitChange;
+    /**
+     * Emits a pending change, then `submit` (Mod-Enter and Ctrl-Enter call
+     * this). Returns false, doing nothing, when no one listens for submit.
+     */
+    submit(): boolean;
+    /**
+     * Applies read-only state to the root and to rendered cells and inputs.
+     * New elements render editable, so this only does work when read-only is on
+     * or has just changed.
+     */
+    private applyReadOnly;
+    /** True while read-only with task toggling on: only task checkboxes respond. */
+    private get ticking();
+    /** Toggles a task item from its checkbox, while editing or while read-only with `taskToggle`. */
+    private toggleTaskAt;
+    /** Hints for empty blocks, and the UI that follows the selection. */
+    private afterRender;
+    private syncDomSelection;
+    private toDom;
+    private readDomSelection;
+    /** The browser selection as it is, to tell later whether it moved. */
+    private domSelection;
+    /**
+     * After a composition ended and before its block is rendered again: whether
+     * the browser's selection is where the user is. The model follows it then,
+     * and nothing writes the model's selection over it.
+     *
+     * A caret is the user's, except the one an input method left behind when
+     * it committed text: that one may sit on a clause, and the caret is after
+     * the committed text. Once it moves it is the user's again. Android
+     * keyboards finish the word and move the caret themselves, with no key and
+     * no pointer (a tap, the space bar's cursor control).
+     *
+     * A range is the input method's own (a clause) unless a press or a caret
+     * key made it.
+     */
+    private browserSelectionStands;
+    private onSelectionChange;
+    /** The selection of an image block's image, when `sel` is a caret in that block. */
+    private imageBlockAt;
+    /**
+     * After the browser moved the caret from block `from` with ArrowDown
+     * (`dir` 1) or ArrowUp to `to`: the position in the first block it passed
+     * over that holds a caret, at `x`. Firefox passes over list items (they are
+     * flex boxes), WebKit over code blocks and tables. Null when no block was
+     * passed over.
+     */
+    private skippedBlock;
+    /** Where the caret goes moving into `block` from above (`forward`) or below: its first or last line, at `x`. */
+    private blockEntry;
+    /**
+     * Renders the document, then puts the browser selection back. Only blocks
+     * whose object or revealed views changed are rebuilt, unless `force`.
+     * `hadFocus`: whether the editor had focus before the change (re-rendering
+     * a table replaces the focused cell).
+     */
+    private paint;
+    /** Source mode's block with the exact markup, once it is read: only the lines whose highlighting changed are rendered again. */
+    private refreshSource;
+    /** Heading ids from the `headingIds` option, computed again only when the document changes. */
+    private applyHeadingIds;
+    /**
+     * Computes decorations again for every block and renders the blocks whose
+     * decorations depend on something outside the document changed, such as
+     * which mentioned people exist or a highlighter's language that finished
+     * loading. Waits for an input method to finish composing.
+     */
+    redecorate(): void;
+    /**
+     * Renders every view (`Extension.views`) again, or those of one syntax
+     * (`'math'`, `'code:mermaid'`), for when what a view shows depends on
+     * something besides its source that changed: a renderer that finished
+     * loading, or the font a diagram measured its text with. A view that
+     * failed is tried again. Only the blocks that show those views render
+     * again. The editor calls it itself when the theme's font tokens change.
+     * Waits for an input method to finish composing.
+     */
+    refreshViews(syntax?: string): void;
+    /** Renders the given blocks again now, or when the composition in progress settles. */
+    private renderBlocksAgain;
+    /**
+     * Views that returned a promise settled: their blocks render again on the
+     * next frame, or when a composition settles, since rendering would end it.
+     */
+    private viewsSettled;
+    /** A block rendered by a view (a formula block, a diagram, a block an extension's block view draws), or null. */
+    private viewBlock;
+    /** Re-renders if the views that show their source changed: after the selection, focus or editability changes. */
+    private refreshRevealed;
+    /** Whether an extension's block view draws `block` (see `BlockView`). */
+    private readonly hosted;
+    private onMouseUp;
+    /**
+     * When an arrow key at the edge of a block would move past a rendered raw
+     * block or a table next to it, the position inside that block to move to
+     * instead: the browser skips non-editable blocks, and sometimes a table
+     * (its cells are separate editing hosts). A table is entered in its first
+     * column.
+     */
+    private blockPast;
+    /**
+     * An arrow key next to an image block: from the edge of the block before
+     * or after it, the selection of its image; from a selected image block, a
+     * caret in the next block that holds one, or the same selection when there
+     * is none. Null when no image block is involved.
+     */
+    private imageBlockStep;
+    /**
+     * ArrowUp or ArrowDown on the first or last line of a table cell: the
+     * position in the cell above or below (same column), or past the table in
+     * the next block that holds a caret. Null when the caret is not on that
+     * line, or when the table ends the document that way (`exitBlock` adds a
+     * paragraph there).
+     */
+    private tableCellPast;
+    /**
+     * Whether the caret is on the last (`forward`) or first line of the text in
+     * `content`. Lines are measured from the text, not the element's box, which
+     * has padding (a table cell) and may be taller than its text.
+     */
+    private onEdgeLine;
+    /** A click on a rendered view puts the caret in its source: at the end of a token, or of a block's formula. */
+    private revealView;
+    /** The browser selection is the source of truth when an event starts. */
+    private refreshSelection;
+    /** The range the browser says an input event affects. */
+    private targetRange;
+    /** Events from the code-language input and other form controls inside the root are not editor input. */
+    private fromControl;
+    /**
+     * Before a key or input that follows a composition's end: the browser's
+     * selection goes where the model has the caret, unless the browser's is
+     * the user's (see `browserSelectionStands`).
+     */
+    private restoreCommittedCaret;
+    private onBeforeInput;
+    /** Input that works differently on text in source mode. Returns true when handled. */
+    private onSourceInput;
+    private typeText;
+    /**
+     * True for input the `input` handler can read back from the DOM: text typed
+     * or replaced, and deletions inside one text container. Other changes (a new
+     * block, a deletion that joins blocks) are applied to the model instead.
+     */
+    private browserApplies;
+    /** Markdown shortcuts and suggestion menus that typing `text` triggers. */
+    private afterTyping;
+    /**
+     * Backspace right after a Markdown shortcut, with no edit or caret move since,
+     * restores the characters that were typed: `**a**` stays text. It is its
+     * own undo step.
+     */
+    private undoShortcut;
+    private onCompositionStart;
+    private onCompositionEnd;
+    private settleComposition;
+    private onInput;
+    /** The length of the composed block's or cell's text. */
+    private composedLength;
+    /**
+     * Ends the composition on purpose: reads the composed text into the model
+     * and renders the block from it, which ends the browser's composition.
+     * Picking a suggestion item while composing does this first.
+     */
+    private endComposition;
+    /**
+     * Reads the composed text into the model while composing. The browser's
+     * DOM for the block already shows it, so the block is not re-rendered.
+     */
+    private syncComposition;
+    /**
+     * Reads text back from the DOM and applies the difference to the model as
+     * one delete and one insert per changed text container.
+     */
+    private reconcileFromDom;
+    /**
+     * The model with the text the DOM shows: one delete and one insert per
+     * changed text container, inserted text getting `marks` when set. Only
+     * `blockId` when given: the composition's block, with `ended` once the
+     * composition has ended. Null when the text is the same.
+     */
+    private readDom;
+    private onKeyDown;
+    /**
+     * WebKit skips code blocks and tables with ArrowDown and ArrowUp. When no
+     * editable text follows them (a rendered footnote or formula is not), it
+     * does not move the caret at all, nor does Firefox up from the first line
+     * of a code block. The caret, if it is on the edge line of its block: the
+     * keyup checks whether it moved. Not sooner: on iOS a hardware keyboard's
+     * arrow moves the caret after the keydown's tasks and frames, but before
+     * its keyup.
+     */
+    private caretMayStay;
+    /** On the keyup of `key`: if the browser left the caret where it was, move it into the next block that holds one. */
+    private unlessCaretMoved;
+    /** Selects all the text of the block (or table cell) holding `target`. False if it holds none. */
+    private selectBlockText;
+    private moveMenu;
+    private onMouseDown;
+    /**
+     * A click in the empty space below a final code block, table, divider or image block
+     * adds a paragraph there. The browser would put the caret inside the
+     * block, or in the block above a table.
+     */
+    private clickBelowLastBlock;
+    private onClick;
+    /** Opens a resolved link URL, as a click on a link does: through `onLinkClick`, else in a new tab. */
+    private openHref;
+    /** Copies the code of the code block holding `button`, and shows that it did for a moment. */
+    private copyCode;
+    /** The code block language input. */
+    private onControlChange;
+    private onFocusIn;
+    private onFocusOut;
+    private onScroll;
+    private onCopy;
+    private onPaste;
+    /** What a paste writes in source mode: the editor's own Markdown, other HTML as Markdown, else the text; inside a fence, the text as written. */
+    private pastedMarkdown;
+    /** The URL a paste over selected text makes a link of, when the paste is not plain. */
+    private pastedUrl;
+    /** The text as a link's URL: one URL whose scheme the URL policy allows, such as `https://` or `obsidian://`, else null. */
+    private linkableUrl;
+    /** Clipboard content as blocks: the editor's own Markdown, other HTML, or text as Markdown. */
+    private pastedBlocks;
+    private onDrop;
+    /** The document position at a viewport point, or null outside the editor's text. */
+    positionAtPoint(x: number, y: number): Position | null;
+    /** After typing: opens the suggestion whose token is at the caret, if any. */
+    private typedForSuggestion;
+    /** The slash menu, as a suggestion. */
+    private slashSuggestion;
+    /** The blocks of the block selection, in document order. Empty when the selection is text. */
+    get selectedBlocks(): readonly Block[];
+    private blockRange;
+    /** `range` grown so that a collapsible section with its title or its end in it is in it whole. */
+    private wholeSections;
+    /** The next block a block selection moves to from `index`: blocks shown on screen, not section ends. */
+    private nextSelectable;
+    /** Selects whole blocks, from the block `anchor` to the block `head`. */
+    private selectBlockRange;
+    /** Leaves block selection, keeping the hidden caret as a collapsed selection. */
+    private dropBlockSelection;
+    /** Leaves block selection with the caret at `pos`. */
+    private exitBlockSelection;
+    /** Where the hidden browser caret sits during a block selection: the start of the head block. */
+    private parkedCaret;
+    private paintBlockSelection;
+    private deleteSelectedBlocks;
+    /**
+     * Keys while whole blocks are selected. Arrows move the selection by
+     * block (Shift extends it), Enter and Left/Right go back to editing text,
+     * Backspace and Delete remove the blocks, Mod+A selects every block,
+     * Mod+D duplicates, and Escape leaves the editor. Other keys go to the
+     * key bindings, which act on all selected blocks.
+     */
+    private onBlockKey;
+    private blockMenuSections;
+    /** The Align row of the block menu: a submenu of Left, Center and Right with the current one checked. */
+    private alignMenuItem;
+    /** True if the blocks `a` and `b` are in the same callout. */
+    private inSameCallout;
+    private closeBlockMenu;
+    /**
+     * A press anywhere but the block menu or the block handle closes the block menu,
+     * in the editor's text too. The same goes for a toolbar menu and the toolbar.
+     */
+    private onDocumentPointerDown;
+    private updateUi;
+    /**
+     * Collapses or expands the collapsible section titled by the block
+     * `blockId`. This changes the view only: the Markdown, history and events
+     * stay as they are. A caret inside a section that collapses moves to the
+     * end of its title. Returns false when the block is not a section title.
+     */
+    setSectionCollapsed(blockId: string, collapsed: boolean): boolean;
+    /** True when the section titled by `blockId` is shown collapsed. */
+    isSectionCollapsed(blockId: string): boolean;
+    /** Sections that are not saved open start collapsed, as a Markdown renderer shows them. */
+    private collapseClosedSections;
+    /** Expands the collapsed sections around the selection's focus, so the caret is never hidden. */
+    private expandAroundSelection;
+    /** Blocks the caret passes over: dividers, section ends, and blocks inside a collapsed section. */
+    private skipsCaret;
+    /** The link the caret is inside, not at its edge, with its element. */
+    private caretLink;
+    /** The document position where a rendered link starts. */
+    private linkStart;
+    /** The link a rendered link element shows, or null for one outside the document's blocks. */
+    private linkTargetOf;
+    /** The selection of a link's whole text, from a rendered link element. */
+    private linkSelection;
+    /** Opens the link popover for a link, as Mod+K does with the caret in it. */
+    private editLink;
+    /** Removes a link and keeps its text, as one undo step. */
+    private removeLink;
+    /** Marks the selected image's element, and hides the browser's selection highlight over it. */
+    private paintSelectedImage;
+    /** The selected image of `state` and its element, or null. */
+    private imageTargetAt;
+    private syncActiveDescendant;
+    private hideUi;
+    /** Wraps an input event handler so the changes it makes keep the caret in view. */
+    private typed;
+    private listen;
+}

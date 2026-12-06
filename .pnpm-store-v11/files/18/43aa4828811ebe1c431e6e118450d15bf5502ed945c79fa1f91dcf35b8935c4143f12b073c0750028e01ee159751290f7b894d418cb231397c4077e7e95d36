@@ -1,0 +1,755 @@
+var __classPrivateFieldGet = (this && this.__classPrivateFieldGet) || function (receiver, state, kind, f) {
+    if (kind === "a" && !f) throw new TypeError("Private accessor was defined without a getter");
+    if (typeof state === "function" ? receiver !== state || !f : !state.has(receiver)) throw new TypeError("Cannot read private member from an object whose class did not declare it");
+    return kind === "m" ? f : kind === "a" ? f.call(receiver) : f ? f.value : state.get(receiver);
+};
+var __classPrivateFieldSet = (this && this.__classPrivateFieldSet) || function (receiver, state, value, kind, f) {
+    if (kind === "m") throw new TypeError("Private method is not writable");
+    if (kind === "a" && !f) throw new TypeError("Private accessor was defined without a setter");
+    if (typeof state === "function" ? receiver !== state || !f : !state.has(receiver)) throw new TypeError("Cannot write private member to an object whose class did not declare it");
+    return (kind === "a" ? f.call(receiver, value) : f ? f.value = value : state.set(receiver, value)), value;
+};
+var _RelativeTimeElement_instances, _RelativeTimeElement_customTitle, _RelativeTimeElement_updating, _RelativeTimeElement_lang_get, _RelativeTimeElement_renderRoot, _RelativeTimeElement_getFormattedTitle, _RelativeTimeElement_getExplicitThreshold, _RelativeTimeElement_resolveFormat, _RelativeTimeElement_getMicroDuration, _RelativeTimeElement_getMicroRelativeFormat, _RelativeTimeElement_getDurationFormat, _RelativeTimeElement_getRelativeFormat, _RelativeTimeElement_getDateTimeFormat, _RelativeTimeElement_getCompactAbsoluteTimeFormat, _RelativeTimeElement_isToday, _RelativeTimeElement_isCurrentYear, _RelativeTimeElement_getUserPreferredAbsoluteTimeFormat, _RelativeTimeElement_updateRenderRootContent, _RelativeTimeElement_shouldDisplayUserPreferredAbsoluteTime, _RelativeTimeElement_onRelativeTimeUpdated;
+import { Duration, applyDuration, elapsedTime, getRelativeTimeUnit, getSingleUnit, isDuration, msUntilNextDay, roundToSingleUnit, unitNames, } from './duration.js';
+import { dateTimeFormat, relativeTimeFormat, getLocale as intlLocale } from './intl-cache.js';
+const HTMLElement = globalThis.HTMLElement || null;
+const emptyDuration = new Duration();
+const microEmptyDuration = new Duration(0, 0, 0, 0, 0, 1);
+const dateTimeFormatPattern = /^(?:\d{4}|(?!-000000)[+-]\d{6})(?:-(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|[12]\d|3[01])(?:T(?:(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{3})?)?|24:00(?::00(?:\.000)?)?)(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)?)?)?)?$/;
+function isValidDateTimeFormat(value) {
+    return dateTimeFormatPattern.test(value) && !Number.isNaN(Date.parse(value));
+}
+export class RelativeTimeUpdatedEvent extends Event {
+    constructor(oldText, newText, oldTitle, newTitle) {
+        super('relative-time-updated', { bubbles: true, composed: true });
+        this.oldText = oldText;
+        this.newText = newText;
+        this.oldTitle = oldTitle;
+        this.newTitle = newTitle;
+    }
+}
+function getUnitFactor(el, compactAbsolute) {
+    const date = el.date;
+    if (!date)
+        return Infinity;
+    const now = Date.now();
+    if (el.format === 'duration' || el.format === 'elapsed') {
+        const precision = el.precision;
+        if (precision === 'second') {
+            return 1000;
+        }
+        else if (precision === 'minute') {
+            return 60 * 1000;
+        }
+    }
+    const ms = Math.abs(now - date.getTime());
+    let factor = 60 * 60 * 1000;
+    if (ms < 60 * 1000) {
+        factor = 1000;
+    }
+    else if (ms < 60 * 60 * 1000) {
+        factor = 60 * 1000;
+    }
+    if (compactAbsolute === 'day' || (compactAbsolute && date.getTime() <= now)) {
+        factor = msUntilNextDay(now, el.timeZone);
+    }
+    else if (compactAbsolute || ms >= 60 * 60 * 1000) {
+        factor = Math.min(factor, msUntilNextDay(now, el.timeZone));
+    }
+    const threshold = getExplicitThreshold(el);
+    if (el.format === 'micro' && threshold) {
+        const thresholdDuration = Duration.from(threshold);
+        const signedThresholdDuration = date.getTime() > now ? negateDuration(thresholdDuration) : thresholdDuration;
+        const thresholdTime = applyDuration(date, signedThresholdDuration).getTime();
+        const msUntilThreshold = thresholdTime - now;
+        if (msUntilThreshold > 0)
+            factor = Math.min(factor, msUntilThreshold);
+    }
+    return factor;
+}
+function negateDuration(duration) {
+    return new Duration(-duration.years, -duration.months, -duration.weeks, -duration.days, -duration.hours, -duration.minutes, -duration.seconds, -duration.milliseconds);
+}
+function getExplicitThreshold(el) {
+    const threshold = el.getAttribute('threshold');
+    return threshold && isDuration(threshold) ? threshold : null;
+}
+function getAffixes(formatter, date) {
+    const parts = formatter.formatToParts(date);
+    const first = parts[0];
+    const last = parts[parts.length - 1];
+    return [(first === null || first === void 0 ? void 0 : first.type) === 'literal' ? first.value : '', (last === null || last === void 0 ? void 0 : last.type) === 'literal' ? last.value : ''];
+}
+function stripAffixes(text, start, end) {
+    if (text.startsWith(start) && text.endsWith(end) && start.length + end.length <= text.length) {
+        return text.slice(start.length, text.length - end.length);
+    }
+}
+function formatCompactToday(date, locale, timeZone) {
+    const options = { timeZone, hourCycle: 'h12' };
+    const today = relativeTimeFormat(locale, { numeric: 'auto' }).format(0, 'day');
+    const time = dateTimeFormat(locale, Object.assign(Object.assign({}, options), { hour: 'numeric', minute: '2-digit' })).format(date);
+    const fallback = `${today} ${time}`;
+    const pattern = dateTimeFormat(locale, Object.assign(Object.assign({}, options), { dateStyle: 'long', timeStyle: 'short' }));
+    if (/^(ja|zh|yue)(-|$)/.test(pattern.resolvedOptions().locale))
+        return fallback;
+    const parts = pattern.formatToParts(date);
+    if (parts.some(part => part.type === 'unknown'))
+        return fallback;
+    const fields = parts.flatMap(({ type }, index) => type === 'literal' ? [] : [{ index, isTime: type === 'hour' || type === 'minute' || type === 'dayPeriod' }]);
+    if (!fields.length)
+        return fallback;
+    const timeFirst = fields[0].isTime;
+    const boundary = fields.findIndex(field => field.isTime !== timeFirst);
+    if (boundary < 1 || fields.slice(boundary).some(field => field.isTime === timeFirst))
+        return fallback;
+    const dateAffixes = getAffixes(dateTimeFormat(locale, Object.assign(Object.assign({}, options), { dateStyle: 'long' })), date);
+    const timeAffixes = getAffixes(dateTimeFormat(locale, Object.assign(Object.assign({}, options), { timeStyle: 'short' })), date);
+    const [first, second] = timeFirst ? [timeAffixes, dateAffixes] : [dateAffixes, timeAffixes];
+    const literals = (start, end) => parts
+        .slice(start, end)
+        .map(part => part.value)
+        .join('');
+    const prefix = stripAffixes(literals(0, fields[0].index), '', first[0]);
+    const separator = stripAffixes(literals(fields[boundary - 1].index + 1, fields[boundary].index), first[1], second[0]);
+    const suffix = stripAffixes(literals(fields[fields.length - 1].index + 1), second[1], '');
+    if (prefix === undefined ||
+        !separator ||
+        suffix === undefined ||
+        /^[\p{L}\p{M}\p{N}]|[\p{L}\p{M}\p{N}]$/u.test(separator)) {
+        return fallback;
+    }
+    return timeFirst ? `${prefix}${time}${separator}${today}${suffix}` : `${prefix}${today}${separator}${time}${suffix}`;
+}
+let browser12hCycle;
+function isBrowser12hCycle() {
+    if (browser12hCycle === undefined) {
+        try {
+            browser12hCycle = new Intl.DateTimeFormat([], { hour: 'numeric' }).resolvedOptions().hour12 === true;
+        }
+        catch (_a) {
+            browser12hCycle = false;
+        }
+    }
+    return browser12hCycle;
+}
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('languagechange', () => {
+        browser12hCycle = undefined;
+    });
+}
+const dateObserver = new (class {
+    constructor() {
+        this.elements = new Map();
+        this.time = Infinity;
+        this.updating = false;
+        this.timer = -1;
+    }
+    observe(element, compactAbsolute) {
+        this.elements.set(element, compactAbsolute);
+        if (this.updating)
+            return;
+        const date = element.date;
+        if (date) {
+            const ms = getUnitFactor(element, compactAbsolute);
+            const delay = compactAbsolute ? Math.min(60 * 60 * 1000, ms) : ms;
+            const time = Date.now() + delay;
+            if (time < this.time || this.time <= Date.now()) {
+                clearTimeout(this.timer);
+                this.timer = setTimeout(() => this.update(), delay);
+                this.time = time;
+            }
+        }
+    }
+    unobserve(element) {
+        if (!this.elements.has(element))
+            return;
+        this.elements.delete(element);
+    }
+    update() {
+        clearTimeout(this.timer);
+        this.time = Infinity;
+        if (!this.elements.size)
+            return;
+        let nearestDistance = Infinity;
+        this.updating = true;
+        try {
+            let failed;
+            for (const timeEl of this.elements.keys()) {
+                if (failed === null || failed === void 0 ? void 0 : failed.has(timeEl))
+                    continue;
+                try {
+                    if (!timeEl.isConnected) {
+                        this.elements.delete(timeEl);
+                        continue;
+                    }
+                    const previousCompactAbsolute = this.elements.get(timeEl);
+                    const previousFactor = previousCompactAbsolute === undefined ? undefined : getUnitFactor(timeEl, previousCompactAbsolute);
+                    try {
+                        timeEl.update();
+                    }
+                    catch (error) {
+                        ;
+                        (failed !== null && failed !== void 0 ? failed : (failed = new Set())).add(timeEl);
+                        setTimeout(() => {
+                            throw error;
+                        });
+                    }
+                    const compactAbsolute = this.elements.get(timeEl);
+                    if (compactAbsolute !== undefined) {
+                        const factor = compactAbsolute === previousCompactAbsolute ? previousFactor : getUnitFactor(timeEl, compactAbsolute);
+                        if (factor !== undefined)
+                            nearestDistance = Math.min(nearestDistance, factor);
+                    }
+                }
+                catch (error) {
+                    ;
+                    (failed !== null && failed !== void 0 ? failed : (failed = new Set())).add(timeEl);
+                    setTimeout(() => {
+                        throw error;
+                    });
+                }
+            }
+        }
+        finally {
+            this.updating = false;
+        }
+        if (!this.elements.size)
+            return;
+        const ms = Math.min(60 * 60 * 1000, nearestDistance);
+        this.timer = setTimeout(() => this.update(), ms);
+        this.time = Date.now() + ms;
+    }
+})();
+export class RelativeTimeElement extends HTMLElement {
+    constructor() {
+        super(...arguments);
+        _RelativeTimeElement_instances.add(this);
+        _RelativeTimeElement_customTitle.set(this, false);
+        _RelativeTimeElement_updating.set(this, false);
+        _RelativeTimeElement_renderRoot.set(this, this.shadowRoot
+            ? this.shadowRoot
+            : this.attachShadow
+                ? this.attachShadow({ mode: 'open' })
+                : this);
+        _RelativeTimeElement_onRelativeTimeUpdated.set(this, null);
+    }
+    static define(tag = 'relative-time', registry = customElements) {
+        registry.define(tag, this);
+        return this;
+    }
+    get timeZone() {
+        var _a;
+        const tz = ((_a = this.closest('[time-zone]')) === null || _a === void 0 ? void 0 : _a.getAttribute('time-zone')) ||
+            this.ownerDocument.documentElement.getAttribute('time-zone');
+        return tz || undefined;
+    }
+    get hourCycle() {
+        var _a;
+        const hc = ((_a = this.closest('[hour-cycle]')) === null || _a === void 0 ? void 0 : _a.getAttribute('hour-cycle')) ||
+            this.ownerDocument.documentElement.getAttribute('hour-cycle');
+        if (hc === 'h11' || hc === 'h12' || hc === 'h23' || hc === 'h24')
+            return hc;
+        return isBrowser12hCycle() ? 'h12' : 'h23';
+    }
+    static get observedAttributes() {
+        return [
+            'second',
+            'minute',
+            'hour',
+            'weekday',
+            'day',
+            'month',
+            'year',
+            'time-zone-name',
+            'prefix',
+            'threshold',
+            'tense',
+            'precision',
+            'format',
+            'format-style',
+            'absolute-format',
+            'no-title',
+            'datetime',
+            'lang',
+            'title',
+            'aria-hidden',
+            'time-zone',
+            'hour-cycle',
+        ];
+    }
+    get onRelativeTimeUpdated() {
+        return __classPrivateFieldGet(this, _RelativeTimeElement_onRelativeTimeUpdated, "f");
+    }
+    set onRelativeTimeUpdated(listener) {
+        if (__classPrivateFieldGet(this, _RelativeTimeElement_onRelativeTimeUpdated, "f")) {
+            this.removeEventListener('relative-time-updated', __classPrivateFieldGet(this, _RelativeTimeElement_onRelativeTimeUpdated, "f"));
+        }
+        __classPrivateFieldSet(this, _RelativeTimeElement_onRelativeTimeUpdated, typeof listener === 'object' || typeof listener === 'function' ? listener : null, "f");
+        if (typeof listener === 'function') {
+            this.addEventListener('relative-time-updated', listener);
+        }
+    }
+    get second() {
+        const second = this.getAttribute('second');
+        if (second === 'numeric' || second === '2-digit')
+            return second;
+    }
+    set second(value) {
+        this.setAttribute('second', value || '');
+    }
+    get minute() {
+        const minute = this.getAttribute('minute');
+        if (minute === 'numeric' || minute === '2-digit')
+            return minute;
+    }
+    set minute(value) {
+        this.setAttribute('minute', value || '');
+    }
+    get hour() {
+        const hour = this.getAttribute('hour');
+        if (hour === 'numeric' || hour === '2-digit')
+            return hour;
+    }
+    set hour(value) {
+        this.setAttribute('hour', value || '');
+    }
+    get weekday() {
+        const weekday = this.getAttribute('weekday');
+        if (weekday === 'long' || weekday === 'short' || weekday === 'narrow') {
+            return weekday;
+        }
+        if (this.format === 'datetime' && weekday !== '')
+            return this.formatStyle;
+    }
+    set weekday(value) {
+        this.setAttribute('weekday', value || '');
+    }
+    get day() {
+        var _a;
+        const day = (_a = this.getAttribute('day')) !== null && _a !== void 0 ? _a : 'numeric';
+        if (day === 'numeric' || day === '2-digit')
+            return day;
+    }
+    set day(value) {
+        this.setAttribute('day', value || '');
+    }
+    get month() {
+        const format = this.format;
+        let month = this.getAttribute('month');
+        if (month === '')
+            return;
+        month !== null && month !== void 0 ? month : (month = format === 'datetime' ? this.formatStyle : 'short');
+        if (month === 'numeric' || month === '2-digit' || month === 'short' || month === 'long' || month === 'narrow') {
+            return month;
+        }
+    }
+    set month(value) {
+        this.setAttribute('month', value || '');
+    }
+    get year() {
+        const year = this.getAttribute('year');
+        if (year === 'numeric' || year === '2-digit')
+            return year;
+        const date = this.date;
+        if (!this.hasAttribute('year') && !(date && __classPrivateFieldGet(this, _RelativeTimeElement_instances, "m", _RelativeTimeElement_isCurrentYear).call(this, date, __classPrivateFieldGet(this, _RelativeTimeElement_instances, "a", _RelativeTimeElement_lang_get), this.timeZone))) {
+            return 'numeric';
+        }
+    }
+    set year(value) {
+        this.setAttribute('year', value || '');
+    }
+    get timeZoneName() {
+        const name = this.getAttribute('time-zone-name');
+        if (name === 'long' ||
+            name === 'short' ||
+            name === 'shortOffset' ||
+            name === 'longOffset' ||
+            name === 'shortGeneric' ||
+            name === 'longGeneric') {
+            return name;
+        }
+    }
+    set timeZoneName(value) {
+        this.setAttribute('time-zone-name', value || '');
+    }
+    get prefix() {
+        var _a;
+        return (_a = this.getAttribute('prefix')) !== null && _a !== void 0 ? _a : (this.format === 'datetime' ? '' : 'on');
+    }
+    set prefix(value) {
+        this.setAttribute('prefix', value);
+    }
+    get threshold() {
+        const threshold = this.getAttribute('threshold');
+        return threshold && isDuration(threshold) ? threshold : 'P30D';
+    }
+    set threshold(value) {
+        this.setAttribute('threshold', value);
+    }
+    get tense() {
+        const tense = this.getAttribute('tense');
+        if (tense === 'past')
+            return 'past';
+        if (tense === 'future')
+            return 'future';
+        return 'auto';
+    }
+    set tense(value) {
+        this.setAttribute('tense', value);
+    }
+    get precision() {
+        const precision = this.getAttribute('precision');
+        if (unitNames.includes(precision))
+            return precision;
+        if (this.format === 'micro')
+            return 'minute';
+        return 'second';
+    }
+    set precision(value) {
+        this.setAttribute('precision', value);
+    }
+    get format() {
+        const format = this.getAttribute('format');
+        if (format === 'datetime')
+            return 'datetime';
+        if (format === 'relative')
+            return 'relative';
+        if (format === 'duration')
+            return 'duration';
+        if (format === 'micro')
+            return 'micro';
+        if (format === 'elapsed')
+            return 'elapsed';
+        return 'auto';
+    }
+    set format(value) {
+        this.setAttribute('format', value);
+    }
+    get absoluteFormat() {
+        if (this.getAttribute('absolute-format') === 'compact')
+            return 'compact';
+    }
+    set absoluteFormat(value) {
+        if (value === undefined) {
+            this.removeAttribute('absolute-format');
+        }
+        else {
+            this.setAttribute('absolute-format', value);
+        }
+    }
+    get formatStyle() {
+        const formatStyle = this.getAttribute('format-style');
+        if (formatStyle === 'long')
+            return 'long';
+        if (formatStyle === 'short')
+            return 'short';
+        if (formatStyle === 'narrow')
+            return 'narrow';
+        const format = this.format;
+        if (format === 'elapsed' || format === 'micro')
+            return 'narrow';
+        if (format === 'datetime')
+            return 'short';
+        return 'long';
+    }
+    set formatStyle(value) {
+        this.setAttribute('format-style', value);
+    }
+    get noTitle() {
+        return this.hasAttribute('no-title');
+    }
+    set noTitle(value) {
+        this.toggleAttribute('no-title', value);
+    }
+    get datetime() {
+        return this.getAttribute('datetime') || '';
+    }
+    set datetime(value) {
+        this.setAttribute('datetime', value);
+    }
+    get date() {
+        const parsed = Date.parse(this.datetime);
+        return Number.isNaN(parsed) ? null : new Date(parsed);
+    }
+    set date(value) {
+        this.datetime = (value === null || value === void 0 ? void 0 : value.toISOString()) || '';
+    }
+    connectedCallback() {
+        this.update();
+    }
+    disconnectedCallback() {
+        dateObserver.unobserve(this);
+    }
+    attributeChangedCallback(attrName, oldValue, newValue) {
+        if (oldValue === newValue)
+            return;
+        if (attrName === 'datetime' && typeof newValue === 'string' && newValue && !isValidDateTimeFormat(newValue)) {
+            globalThis.console.warn(`The datetime attribute must use the ECMAScript date-time string format: ${newValue}`);
+        }
+        if (attrName === 'title') {
+            __classPrivateFieldSet(this, _RelativeTimeElement_customTitle, newValue !== null &&
+                (this.date && __classPrivateFieldGet(this, _RelativeTimeElement_instances, "m", _RelativeTimeElement_getFormattedTitle).call(this, this.date, __classPrivateFieldGet(this, _RelativeTimeElement_instances, "a", _RelativeTimeElement_lang_get), this.timeZone, this.hourCycle)) !== newValue, "f");
+        }
+        if (!__classPrivateFieldGet(this, _RelativeTimeElement_updating, "f") && !(attrName === 'title' && __classPrivateFieldGet(this, _RelativeTimeElement_customTitle, "f"))) {
+            __classPrivateFieldSet(this, _RelativeTimeElement_updating, (async () => {
+                await Promise.resolve();
+                this.update();
+                __classPrivateFieldSet(this, _RelativeTimeElement_updating, false, "f");
+            })(), "f");
+        }
+    }
+    update() {
+        const oldText = __classPrivateFieldGet(this, _RelativeTimeElement_renderRoot, "f").textContent || this.textContent || '';
+        const oldTitle = this.getAttribute('title') || '';
+        let newTitle = oldTitle;
+        const date = this.date;
+        if (typeof Intl === 'undefined' || !Intl.DateTimeFormat || !date) {
+            __classPrivateFieldGet(this, _RelativeTimeElement_renderRoot, "f").textContent = oldText;
+            return;
+        }
+        const now = Date.now();
+        const locale = __classPrivateFieldGet(this, _RelativeTimeElement_instances, "a", _RelativeTimeElement_lang_get);
+        const timeZone = this.timeZone;
+        const hourCycle = this.hourCycle;
+        if (!__classPrivateFieldGet(this, _RelativeTimeElement_customTitle, "f")) {
+            newTitle = __classPrivateFieldGet(this, _RelativeTimeElement_instances, "m", _RelativeTimeElement_getFormattedTitle).call(this, date, locale, timeZone, hourCycle) || '';
+            if (newTitle && !this.noTitle && newTitle !== oldTitle)
+                this.setAttribute('title', newTitle);
+        }
+        const duration = elapsedTime(date, this.precision, now);
+        const rounding = { relativeTo: now, date, timeZone };
+        const format = __classPrivateFieldGet(this, _RelativeTimeElement_instances, "m", _RelativeTimeElement_resolveFormat).call(this, duration, elapsedTime(date, 'millisecond', now));
+        let newText = oldText;
+        const displayUserPreferredAbsoluteTime = __classPrivateFieldGet(this, _RelativeTimeElement_instances, "m", _RelativeTimeElement_shouldDisplayUserPreferredAbsoluteTime).call(this, format);
+        const compactAbsolute = this.absoluteFormat === 'compact' && (displayUserPreferredAbsoluteTime || format === 'datetime');
+        const compactToday = compactAbsolute && __classPrivateFieldGet(this, _RelativeTimeElement_instances, "m", _RelativeTimeElement_isToday).call(this, date, locale, timeZone, now);
+        if (compactAbsolute) {
+            newText = __classPrivateFieldGet(this, _RelativeTimeElement_instances, "m", _RelativeTimeElement_getCompactAbsoluteTimeFormat).call(this, date, locale, timeZone, compactToday);
+        }
+        else if (displayUserPreferredAbsoluteTime) {
+            newText = __classPrivateFieldGet(this, _RelativeTimeElement_instances, "m", _RelativeTimeElement_getUserPreferredAbsoluteTimeFormat).call(this, date, locale, timeZone, hourCycle);
+        }
+        else {
+            if (format === 'duration') {
+                if (this.format === 'micro' && this.tense !== 'auto' && Intl.RelativeTimeFormat) {
+                    newText = __classPrivateFieldGet(this, _RelativeTimeElement_instances, "m", _RelativeTimeElement_getMicroRelativeFormat).call(this, duration, locale, rounding);
+                }
+                else {
+                    newText = __classPrivateFieldGet(this, _RelativeTimeElement_instances, "m", _RelativeTimeElement_getDurationFormat).call(this, duration, locale, rounding);
+                }
+            }
+            else if (format === 'relative') {
+                newText = __classPrivateFieldGet(this, _RelativeTimeElement_instances, "m", _RelativeTimeElement_getRelativeFormat).call(this, duration, locale, rounding);
+            }
+            else {
+                newText = __classPrivateFieldGet(this, _RelativeTimeElement_instances, "m", _RelativeTimeElement_getDateTimeFormat).call(this, date, locale, timeZone, hourCycle);
+            }
+        }
+        if (newText) {
+            __classPrivateFieldGet(this, _RelativeTimeElement_instances, "m", _RelativeTimeElement_updateRenderRootContent).call(this, newText);
+        }
+        else if (this.shadowRoot === __classPrivateFieldGet(this, _RelativeTimeElement_renderRoot, "f") && this.textContent) {
+            __classPrivateFieldGet(this, _RelativeTimeElement_instances, "m", _RelativeTimeElement_updateRenderRootContent).call(this, this.textContent);
+        }
+        if (newText !== oldText || newTitle !== oldTitle) {
+            this.dispatchEvent(new RelativeTimeUpdatedEvent(oldText, newText, oldTitle, newTitle));
+        }
+        const isFuture = date.getTime() > now;
+        const compactBoundary = compactAbsolute &&
+            !compactToday &&
+            !isFuture &&
+            __classPrivateFieldGet(this, _RelativeTimeElement_instances, "m", _RelativeTimeElement_isToday).call(this, date, locale, timeZone, now + msUntilNextDay(now, timeZone));
+        const shouldObserve = compactAbsolute
+            ? compactToday || isFuture || compactBoundary
+            : (!displayUserPreferredAbsoluteTime && (format === 'relative' || format === 'duration')) ||
+                (this.format === 'micro' && Boolean(__classPrivateFieldGet(this, _RelativeTimeElement_instances, "m", _RelativeTimeElement_getExplicitThreshold).call(this)) && isFuture) ||
+                (displayUserPreferredAbsoluteTime &&
+                    (__classPrivateFieldGet(this, _RelativeTimeElement_instances, "m", _RelativeTimeElement_isToday).call(this, date, locale, timeZone) || __classPrivateFieldGet(this, _RelativeTimeElement_instances, "m", _RelativeTimeElement_isCurrentYear).call(this, date, locale, timeZone)));
+        if (shouldObserve && this.isConnected) {
+            dateObserver.observe(this, compactAbsolute && (displayUserPreferredAbsoluteTime || this.format === 'datetime' ? 'day' : 'threshold'));
+        }
+        else {
+            dateObserver.unobserve(this);
+        }
+    }
+}
+_RelativeTimeElement_customTitle = new WeakMap(), _RelativeTimeElement_updating = new WeakMap(), _RelativeTimeElement_renderRoot = new WeakMap(), _RelativeTimeElement_onRelativeTimeUpdated = new WeakMap(), _RelativeTimeElement_instances = new WeakSet(), _RelativeTimeElement_lang_get = function _RelativeTimeElement_lang_get() {
+    var _a;
+    const lang = ((_a = this.closest('[lang]')) === null || _a === void 0 ? void 0 : _a.getAttribute('lang')) || this.ownerDocument.documentElement.getAttribute('lang');
+    if (!lang)
+        return 'default';
+    try {
+        return intlLocale(lang).toString();
+    }
+    catch (_b) {
+        return 'default';
+    }
+}, _RelativeTimeElement_getFormattedTitle = function _RelativeTimeElement_getFormattedTitle(date, locale, timeZone, hourCycle) {
+    return dateTimeFormat(locale, {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        timeZoneName: 'short',
+        timeZone,
+        hourCycle,
+    }).format(date);
+}, _RelativeTimeElement_getExplicitThreshold = function _RelativeTimeElement_getExplicitThreshold() {
+    return getExplicitThreshold(this);
+}, _RelativeTimeElement_resolveFormat = function _RelativeTimeElement_resolveFormat(duration, thresholdDuration = duration) {
+    const format = this.format;
+    if (format === 'datetime')
+        return 'datetime';
+    if (format === 'duration')
+        return 'duration';
+    if (format === 'elapsed')
+        return 'duration';
+    if (format === 'micro') {
+        const threshold = __classPrivateFieldGet(this, _RelativeTimeElement_instances, "m", _RelativeTimeElement_getExplicitThreshold).call(this);
+        if (threshold && Duration.compare(thresholdDuration, threshold) === -1)
+            return 'datetime';
+        return 'duration';
+    }
+    if ((format === 'auto' || format === 'relative') && typeof Intl !== 'undefined' && Intl.RelativeTimeFormat) {
+        const tense = this.tense;
+        if (tense === 'past' || tense === 'future')
+            return 'relative';
+        if (Duration.compare(duration, this.threshold) === 1)
+            return 'relative';
+    }
+    return 'datetime';
+}, _RelativeTimeElement_getMicroDuration = function _RelativeTimeElement_getMicroDuration(duration, rounding) {
+    duration = roundToSingleUnit(duration, rounding);
+    if (duration.months === 0 &&
+        ((this.tense === 'past' && duration.sign !== -1) || (this.tense === 'future' && duration.sign !== 1))) {
+        return microEmptyDuration;
+    }
+    return duration;
+}, _RelativeTimeElement_getMicroRelativeFormat = function _RelativeTimeElement_getMicroRelativeFormat(duration, locale, rounding) {
+    const relativeFormat = relativeTimeFormat(locale, {
+        numeric: 'always',
+        style: 'narrow',
+    });
+    duration = __classPrivateFieldGet(this, _RelativeTimeElement_instances, "m", _RelativeTimeElement_getMicroDuration).call(this, duration, rounding);
+    const [int, unit] = getSingleUnit(duration.blank ? microEmptyDuration : duration);
+    return relativeFormat.format(Math.abs(int) * (this.tense === 'past' ? -1 : 1), unit);
+}, _RelativeTimeElement_getDurationFormat = function _RelativeTimeElement_getDurationFormat(duration, locale, rounding) {
+    const format = this.format;
+    const style = this.formatStyle;
+    const tense = this.tense;
+    let empty = emptyDuration;
+    if (format === 'micro') {
+        duration = __classPrivateFieldGet(this, _RelativeTimeElement_instances, "m", _RelativeTimeElement_getMicroDuration).call(this, duration, rounding);
+        empty = microEmptyDuration;
+    }
+    else if ((tense === 'past' && duration.sign !== -1) || (tense === 'future' && duration.sign !== 1)) {
+        duration = empty;
+    }
+    const display = `${this.precision}sDisplay`;
+    if (duration.blank) {
+        return empty.toLocaleString(locale, { style, [display]: 'always' });
+    }
+    return duration.abs().toLocaleString(locale, { style });
+}, _RelativeTimeElement_getRelativeFormat = function _RelativeTimeElement_getRelativeFormat(duration, locale, rounding) {
+    const relativeFormat = relativeTimeFormat(locale, {
+        numeric: 'auto',
+        style: this.formatStyle,
+    });
+    const tense = this.tense;
+    if (tense === 'future' && duration.sign !== 1)
+        duration = emptyDuration;
+    if (tense === 'past' && duration.sign !== -1)
+        duration = emptyDuration;
+    const [int, unit] = getRelativeTimeUnit(duration, rounding);
+    if (unit === 'second' && Math.abs(int) < 10) {
+        return relativeFormat.format(0, this.precision === 'millisecond' ? 'second' : this.precision);
+    }
+    return relativeFormat.format(int, unit);
+}, _RelativeTimeElement_getDateTimeFormat = function _RelativeTimeElement_getDateTimeFormat(date, locale, timeZone, hourCycle) {
+    const formatter = dateTimeFormat(locale, {
+        second: this.second,
+        minute: this.minute,
+        hour: this.hour,
+        weekday: this.weekday,
+        day: this.day,
+        month: this.month,
+        year: this.year,
+        timeZoneName: this.timeZoneName,
+        timeZone,
+        hourCycle,
+    });
+    return `${this.prefix} ${formatter.format(date)}`.trim();
+}, _RelativeTimeElement_getCompactAbsoluteTimeFormat = function _RelativeTimeElement_getCompactAbsoluteTimeFormat(date, locale, timeZone, isToday) {
+    if (isToday)
+        return formatCompactToday(date, locale, timeZone);
+    return dateTimeFormat(locale, { timeZone, month: 'short', day: 'numeric', year: 'numeric' }).format(date);
+}, _RelativeTimeElement_isToday = function _RelativeTimeElement_isToday(date, locale, timeZone, now = Date.now()) {
+    const formatter = dateTimeFormat(locale, {
+        timeZone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+    });
+    return formatter.format(now) === formatter.format(date);
+}, _RelativeTimeElement_isCurrentYear = function _RelativeTimeElement_isCurrentYear(date, locale, timeZone) {
+    const now = new Date();
+    const formatter = dateTimeFormat(locale, {
+        timeZone,
+        year: 'numeric',
+    });
+    return formatter.format(now) === formatter.format(date);
+}, _RelativeTimeElement_getUserPreferredAbsoluteTimeFormat = function _RelativeTimeElement_getUserPreferredAbsoluteTimeFormat(date, locale, timeZone, hourCycle) {
+    const timeOnlyOptions = {
+        hour: 'numeric',
+        minute: '2-digit',
+        timeZoneName: 'short',
+        timeZone,
+        hourCycle,
+    };
+    if (__classPrivateFieldGet(this, _RelativeTimeElement_instances, "m", _RelativeTimeElement_isToday).call(this, date, locale, timeZone)) {
+        const relativeFormatter = relativeTimeFormat(locale, { numeric: 'auto' });
+        let todayText = relativeFormatter.format(0, 'day');
+        todayText = todayText.charAt(0).toLocaleUpperCase(locale) + todayText.slice(1);
+        const timeOnly = dateTimeFormat(locale, timeOnlyOptions).format(date);
+        return `${todayText} ${timeOnly}`;
+    }
+    const timeAndDateOptions = Object.assign(Object.assign({}, timeOnlyOptions), { day: 'numeric', month: 'short' });
+    if (__classPrivateFieldGet(this, _RelativeTimeElement_instances, "m", _RelativeTimeElement_isCurrentYear).call(this, date, locale, timeZone)) {
+        return dateTimeFormat(locale, timeAndDateOptions).format(date);
+    }
+    return dateTimeFormat(locale, Object.assign(Object.assign({}, timeAndDateOptions), { year: 'numeric' })).format(date);
+}, _RelativeTimeElement_updateRenderRootContent = function _RelativeTimeElement_updateRenderRootContent(content) {
+    const root = __classPrivateFieldGet(this, _RelativeTimeElement_renderRoot, "f");
+    const ariaHidden = this.hasAttribute('aria-hidden') && this.getAttribute('aria-hidden') === 'true';
+    let span = root.firstElementChild;
+    if (!span || span.getAttribute('part') !== 'root' || root.childNodes.length !== 1) {
+        span = document.createElement('span');
+        span.setAttribute('part', 'root');
+        root.replaceChildren(span);
+    }
+    if (ariaHidden) {
+        if (span.getAttribute('aria-hidden') !== 'true')
+            span.setAttribute('aria-hidden', 'true');
+    }
+    else if (span.hasAttribute('aria-hidden')) {
+        span.removeAttribute('aria-hidden');
+    }
+    const tabular = this.format === 'duration' || this.format === 'elapsed';
+    const fontVariantNumeric = tabular ? 'tabular-nums' : '';
+    const spanStyle = span.style;
+    if (spanStyle.fontVariantNumeric !== fontVariantNumeric) {
+        spanStyle.fontVariantNumeric = fontVariantNumeric;
+    }
+    if (span.textContent !== content) {
+        span.textContent = content;
+    }
+}, _RelativeTimeElement_shouldDisplayUserPreferredAbsoluteTime = function _RelativeTimeElement_shouldDisplayUserPreferredAbsoluteTime(format) {
+    var _a;
+    if (format === 'duration' && this.format !== 'micro')
+        return false;
+    return (this.ownerDocument.documentElement.getAttribute('data-prefers-absolute-time') === 'true' ||
+        ((_a = this.ownerDocument.body) === null || _a === void 0 ? void 0 : _a.getAttribute('data-prefers-absolute-time')) === 'true');
+};
+export default RelativeTimeElement;

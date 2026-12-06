@@ -1,0 +1,67 @@
+
+//#region src/endpoint/tunnel/util.ts
+/** Sleep that wakes early (resolving) when the signal aborts. */
+function delay(ms, signal) {
+	return new Promise((resolve) => {
+		if (signal.aborted) {
+			resolve();
+			return;
+		}
+		const t = setTimeout(() => {
+			signal.removeEventListener("abort", onAbort);
+			resolve();
+		}, ms);
+		const onAbort = () => {
+			clearTimeout(t);
+			resolve();
+		};
+		signal.addEventListener("abort", onAbort, { once: true });
+	});
+}
+/**
+* Race a promise against a signal: resolves `null` the moment the signal
+* aborts, otherwise passes the promise's result through (rejections
+* propagate). The abort listener is removed when the race settles, so
+* repeated calls against a long-lived signal don't accumulate listeners.
+*/
+async function raceAbortable(promise, signal) {
+	if (signal.aborted) return null;
+	let onAbort;
+	const aborted = new Promise((resolve) => {
+		onAbort = () => resolve(null);
+		signal.addEventListener("abort", onAbort, { once: true });
+	});
+	try {
+		return await Promise.race([promise, aborted]);
+	} finally {
+		signal.removeEventListener("abort", onAbort);
+	}
+}
+/** A promise whose resolve/reject are exposed and fire at most once. */
+var Deferred = class {
+	settled = false;
+	promise;
+	resolveFn;
+	rejectFn;
+	constructor() {
+		this.promise = new Promise((resolve, reject) => {
+			this.resolveFn = resolve;
+			this.rejectFn = reject;
+		});
+	}
+	resolve(value) {
+		if (this.settled) return;
+		this.settled = true;
+		this.resolveFn(value);
+	}
+	reject(err) {
+		if (this.settled) return;
+		this.settled = true;
+		this.rejectFn(err);
+	}
+};
+
+//#endregion
+exports.Deferred = Deferred;
+exports.delay = delay;
+exports.raceAbortable = raceAbortable;

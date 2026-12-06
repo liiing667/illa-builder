@@ -1,0 +1,9 @@
+<script>
+  import IbmQuantumSafeCryptographyManager from "./IbmQuantumSafeCryptographyManager.svelte";
+
+  export let size = 16;
+
+  export let title = undefined;
+</script>
+
+<IbmQuantumSafeCryptographyManager {size} {title} {...$$restProps} />

@@ -1,0 +1,54 @@
+{
+  "name": "metascraper-logo-favicon",
+  "description": "metascraper logo favicon fallback",
+  "homepage": "https://github.com/microlinkhq/metascraper/packages/metascraper-logo-favicon",
+  "version": "5.53.0",
+  "types": "src/index.d.ts",
+  "main": "src/index.js",
+  "author": {
+    "email": "hello@microlink.io",
+    "name": "microlink.io",
+    "url": "https://microlink.io"
+  },
+  "repository": {
+    "directory": "packages/metascraper-logo-favicon",
+    "type": "git",
+    "url": "git+https://github.com/microlinkhq/metascraper.git"
+  },
+  "bugs": {
+    "url": "https://github.com/microlinkhq/metascraper/issues"
+  },
+  "keywords": [
+    "favicon",
+    "logo",
+    "metascraper"
+  ],
+  "dependencies": {
+    "@keyvhq/memoize": "~2.2.4",
+    "@metascraper/helpers": "5.53.0",
+    "lodash": "~4.18.1",
+    "reachable-url": "~1.8.3"
+  },
+  "devDependencies": {
+    "async-listen": "latest",
+    "ava": "8",
+    "got": "11"
+  },
+  "engines": {
+    "node": ">= 22"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "test": "NODE_PATH=.. TZ=UTC ava --timeout 15s"
+  },
+  "license": "MIT",
+  "ava": {
+    "files": [
+      "test/**/*.js",
+      "!test/helpers.js"
+    ]
+  },
+  "gitHead": "440ebd15db49ef9cf793869bceba5121bca49ad1"
+}

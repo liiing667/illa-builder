@@ -1,0 +1,69 @@
+import type { Editor } from '../editor.js';
+import { Menu } from './popup.js';
+/** A control of the formatting toolbar (the `toolbar` option's `items`). */
+export type ToolbarItem = 'textStyle' | 'bold' | 'italic' | 'strike' | 'inlineCode' | 'link' | 'quote' | 'codeBlock' | 'list';
+/** Every control, in order: the default `items`. */
+export declare const TOOLBAR_ITEMS: readonly ToolbarItem[];
+export declare class FormatToolbar {
+    private readonly editor;
+    private readonly popup;
+    private readonly tooltip;
+    private readonly buttons;
+    private readonly separators;
+    private textStyle;
+    private list;
+    private openTrigger;
+    private tooltipTimer;
+    private tooltipHiddenAt;
+    /** Called when a menu opens, closes or moves its highlight, so the editor can update `aria-activedescendant`. */
+    onMenuChange: (() => void) | null;
+    constructor(editor: Editor, items?: readonly ToolbarItem[]);
+    get isOpen(): boolean;
+    /** The open menu of the text style or list button, if any. */
+    get menu(): Menu | null;
+    /** True if `node` is in the toolbar or one of its menus. */
+    contains(node: Node): boolean;
+    show(): void;
+    hide(): void;
+    /** Closes the open menu and leaves the toolbar open. */
+    closeMenu(): void;
+    destroy(): void;
+    /** Applies a command to the selection and updates the buttons' states. */
+    private apply;
+    private update;
+    private setTriggerIcon;
+    private toggleMenu;
+    /** Puts the menu next to its button, on the side of the toolbar away from the selection. */
+    private placeMenu;
+    private scheduleTooltip;
+    private hideTooltip;
+}
+/** What an InputPopover edits: a link URL or an image's alt text. */
+export interface InputPopoverOptions {
+    readonly value: string;
+    /** The input's accessible name. */
+    readonly label: string;
+    readonly placeholder: string;
+    readonly type: 'url' | 'text';
+    /** Text of a button that applies an empty value, shown when the value is not empty. Without it there is no button. */
+    readonly removeLabel?: string;
+}
+/**
+ * A small input over the editor: the link popover (Mod+K) and an image's
+ * alt text. Enter applies the trimmed value, Escape cancels, and the remove
+ * button applies an empty value.
+ */
+export declare class InputPopover {
+    private readonly popup;
+    private readonly input;
+    private readonly removeButton;
+    private done;
+    constructor(editor: Editor);
+    get isOpen(): boolean;
+    contains(node: Node): boolean;
+    open(rect: DOMRect, options: InputPopoverOptions, done: (value: string | null) => void): void;
+    /** Closes without changing anything and without refocusing the editor. */
+    private close;
+    private finish;
+    destroy(): void;
+}

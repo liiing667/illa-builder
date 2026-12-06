@@ -1,0 +1,29 @@
+/**
+ * Whether a URL literal may start after `prev`, as in cmark-gfm. A `www.`
+ * literal starts at the start of the text, after a space, tab or line break, or after `*`,
+ * `_`, `~` or `(`. A scheme starts after anything but an ASCII letter, which
+ * would be part of the scheme: `0http://a.b` holds a link, `xhttp://a.b` none.
+ */
+export declare function isLiteralBoundary(prev: string | undefined, www: boolean): boolean;
+/**
+ * A `www.`, `http(s)://` or `ftp://` literal starting at `pos`: its end
+ * (exclusive) and link destination, or null. `www.` and the scheme may be in
+ * any case, as on github.com. The caller checks the boundary before `pos`.
+ */
+export declare function urlLiteralAt(text: string, pos: number): {
+    end: number;
+    href: string;
+} | null;
+/**
+ * E-mail literals in plain text, as cmark-gfm finds them: `[from, to)`
+ * ranges. Before the "@", ASCII letters, digits, ".", "+", "-" and "_";
+ * after it, letters, digits, "-", "_" and periods followed by a letter or
+ * digit, with at least one period. The address ends with a letter, so
+ * `react@0.11.1` is not one.
+ */
+export declare function emailLiterals(text: string): {
+    from: number;
+    to: number;
+}[];
+/** The link a literal's text stands for, if the whole text is one literal; else null. */
+export declare function literalHref(text: string): string | null;

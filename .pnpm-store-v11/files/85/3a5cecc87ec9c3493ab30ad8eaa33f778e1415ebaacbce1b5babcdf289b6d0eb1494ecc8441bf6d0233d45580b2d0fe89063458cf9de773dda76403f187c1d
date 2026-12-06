@@ -1,0 +1,13 @@
+import { useRender } from '@base-ui/react/use-render';
+import type { Size } from '../../types.js';
+export interface SkeletonProps extends useRender.ComponentProps<'div'> {
+    /** Defaults to the full width. */
+    width?: number | string;
+    /** Defaults to one line of text at `size`. */
+    height?: number | string;
+    /** A circle, for an avatar. Its width defaults to its height. */
+    round?: boolean;
+    size?: Size;
+}
+/** Holds the place of content that is still loading. Hidden from screen readers. */
+export declare const Skeleton: import("react").ForwardRefExoticComponent<Omit<SkeletonProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;

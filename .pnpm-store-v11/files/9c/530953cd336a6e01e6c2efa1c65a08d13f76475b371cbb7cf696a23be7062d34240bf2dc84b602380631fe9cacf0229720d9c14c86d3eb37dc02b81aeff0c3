@@ -1,0 +1,34 @@
+"use strict";
+/* ============================================================================
+ * Portions Copyright (c) Meta Platforms, Inc. and affiliates.
+ * Portions Copyright (c) Palo Alto Networks
+ *
+ * Vendored from @docusaurus/theme-common/src/hooks/useMutationObserver.ts (MIT)
+ * to remove the dependency on @docusaurus/theme-common/internal.
+ * See: https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/issues/1140
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ * ========================================================================== */
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.useMutationObserver = useMutationObserver;
+const react_1 = require("react");
+const theme_common_1 = require("@docusaurus/theme-common");
+const reactUtils_1 = require("./reactUtils");
+const DefaultOptions = {
+  attributes: true,
+  characterData: true,
+  childList: true,
+  subtree: true,
+};
+function useMutationObserver(target, callback, options = DefaultOptions) {
+  const stableCallback = (0, theme_common_1.useEvent)(callback);
+  const stableOptions = (0, reactUtils_1.useShallowMemoObject)(options);
+  (0, react_1.useEffect)(() => {
+    const observer = new MutationObserver(stableCallback);
+    if (target) {
+      observer.observe(target, stableOptions);
+    }
+    return () => observer.disconnect();
+  }, [target, stableCallback, stableOptions]);
+}

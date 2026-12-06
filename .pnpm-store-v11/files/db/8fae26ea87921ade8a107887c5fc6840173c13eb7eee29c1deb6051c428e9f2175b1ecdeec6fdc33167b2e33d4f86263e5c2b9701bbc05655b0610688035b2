@@ -1,0 +1,314 @@
+"use strict";
+/* ============================================================================
+ * Copyright (c) Palo Alto Networks
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ * ========================================================================== */
+var __createBinding =
+  (this && this.__createBinding) ||
+  (Object.create
+    ? function (o, m, k, k2) {
+        if (k2 === undefined) k2 = k;
+        var desc = Object.getOwnPropertyDescriptor(m, k);
+        if (
+          !desc ||
+          ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)
+        ) {
+          desc = {
+            enumerable: true,
+            get: function () {
+              return m[k];
+            },
+          };
+        }
+        Object.defineProperty(o, k2, desc);
+      }
+    : function (o, m, k, k2) {
+        if (k2 === undefined) k2 = k;
+        o[k2] = m[k];
+      });
+var __setModuleDefault =
+  (this && this.__setModuleDefault) ||
+  (Object.create
+    ? function (o, v) {
+        Object.defineProperty(o, "default", { enumerable: true, value: v });
+      }
+    : function (o, v) {
+        o["default"] = v;
+      });
+var __importStar =
+  (this && this.__importStar) ||
+  (function () {
+    var ownKeys = function (o) {
+      ownKeys =
+        Object.getOwnPropertyNames ||
+        function (o) {
+          var ar = [];
+          for (var k in o)
+            if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+          return ar;
+        };
+      return ownKeys(o);
+    };
+    return function (mod) {
+      if (mod && mod.__esModule) return mod;
+      var result = {};
+      if (mod != null)
+        for (var k = ownKeys(mod), i = 0; i < k.length; i++)
+          if (k[i] !== "default") __createBinding(result, mod, k[i]);
+      __setModuleDefault(result, mod);
+      return result;
+    };
+  })();
+var __importDefault =
+  (this && this.__importDefault) ||
+  function (mod) {
+    return mod && mod.__esModule ? mod : { default: mod };
+  };
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.SCHEMA_EXPANSION_STORAGE_KEY =
+  exports.normalizeLevel =
+  exports.useSchemaDepth =
+  exports.useSchemaExpansion =
+  exports.SchemaDepthProvider =
+  exports.SchemaExpansionProvider =
+    void 0;
+const react_1 = __importStar(require("react"));
+const Translate_1 = require("@docusaurus/Translate");
+const clsx_1 = __importDefault(require("clsx"));
+const context_1 = require("./context");
+var context_2 = require("./context");
+Object.defineProperty(exports, "SchemaExpansionProvider", {
+  enumerable: true,
+  get: function () {
+    return context_2.SchemaExpansionProvider;
+  },
+});
+Object.defineProperty(exports, "SchemaDepthProvider", {
+  enumerable: true,
+  get: function () {
+    return context_2.SchemaDepthProvider;
+  },
+});
+Object.defineProperty(exports, "useSchemaExpansion", {
+  enumerable: true,
+  get: function () {
+    return context_2.useSchemaExpansion;
+  },
+});
+Object.defineProperty(exports, "useSchemaDepth", {
+  enumerable: true,
+  get: function () {
+    return context_2.useSchemaDepth;
+  },
+});
+Object.defineProperty(exports, "normalizeLevel", {
+  enumerable: true,
+  get: function () {
+    return context_2.normalizeLevel;
+  },
+});
+Object.defineProperty(exports, "SCHEMA_EXPANSION_STORAGE_KEY", {
+  enumerable: true,
+  get: function () {
+    return context_2.SCHEMA_EXPANSION_STORAGE_KEY;
+  },
+});
+const ALL_VALUE = Number.POSITIVE_INFINITY;
+const ExpandIcon = () =>
+  react_1.default.createElement(
+    "svg",
+    {
+      "aria-hidden": "true",
+      focusable: "false",
+      width: "14",
+      height: "14",
+      viewBox: "0 0 16 16",
+      fill: "none",
+      stroke: "currentColor",
+      strokeWidth: "1.6",
+      strokeLinecap: "round",
+      strokeLinejoin: "round",
+    },
+    react_1.default.createElement("polyline", { points: "4 6 8 2 12 6" }),
+    react_1.default.createElement("polyline", { points: "4 10 8 14 12 10" })
+  );
+const SchemaExpansionControl = () => {
+  const { config, level, setLevel } = (0, context_1.useSchemaExpansion)();
+  const [open, setOpen] = (0, react_1.useState)(false);
+  const [coords, setCoords] = (0, react_1.useState)(null);
+  const buttonRef = (0, react_1.useRef)(null);
+  const popoverRef = (0, react_1.useRef)(null);
+  const optionRefs = (0, react_1.useRef)([]);
+  const popoverId = (0, react_1.useId)();
+  const options = (0, react_1.useMemo)(() => {
+    const numbers = Array.from({ length: config.max + 1 }, (_, i) => i);
+    return [...numbers, ALL_VALUE];
+  }, [config.max]);
+  const activeIndex = (0, react_1.useMemo)(() => {
+    const idx = options.indexOf(level);
+    return idx >= 0 ? idx : 0;
+  }, [options, level]);
+  const updatePosition = (0, react_1.useCallback)(() => {
+    if (!buttonRef.current || typeof window === "undefined") return;
+    const rect = buttonRef.current.getBoundingClientRect();
+    setCoords({
+      top: rect.bottom + 4,
+      right: window.innerWidth - rect.right,
+    });
+  }, []);
+  (0, react_1.useLayoutEffect)(() => {
+    if (!open) return;
+    updatePosition();
+    const handleScroll = () => setOpen(false);
+    window.addEventListener("scroll", handleScroll, true);
+    window.addEventListener("resize", updatePosition);
+    return () => {
+      window.removeEventListener("scroll", handleScroll, true);
+      window.removeEventListener("resize", updatePosition);
+    };
+  }, [open, updatePosition]);
+  (0, react_1.useEffect)(() => {
+    if (!open) return;
+    optionRefs.current[activeIndex]?.focus();
+  }, [open, activeIndex]);
+  (0, react_1.useEffect)(() => {
+    if (!open) return;
+    const handlePointer = (event) => {
+      const target = event.target;
+      if (buttonRef.current?.contains(target)) return;
+      if (popoverRef.current?.contains(target)) return;
+      setOpen(false);
+    };
+    const handleKey = (event) => {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
+    };
+    document.addEventListener("mousedown", handlePointer);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handlePointer);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, [open]);
+  const choose = (0, react_1.useCallback)(
+    (next) => {
+      setLevel(next);
+      setOpen(false);
+      buttonRef.current?.focus();
+    },
+    [setLevel]
+  );
+  const onMenuKeyDown = (event) => {
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    event.preventDefault();
+    const current = optionRefs.current.findIndex(
+      (el) => el === document.activeElement
+    );
+    if (current < 0) return;
+    const next =
+      event.key === "ArrowRight"
+        ? (current + 1) % options.length
+        : (current - 1 + options.length) % options.length;
+    optionRefs.current[next]?.focus();
+  };
+  if (!config.enabled) return null;
+  const buttonLabel = (0, Translate_1.translate)({
+    id: "theme.openapi.schema.expansion.button",
+    message: "Schema expansion depth",
+    description: "Aria/title tooltip for the schema expansion icon button",
+  });
+  const menuLabel = (0, Translate_1.translate)({
+    id: "theme.openapi.schema.expansion.menu",
+    message: "Schema expansion depth options",
+    description: "Accessible label for the expansion options menu",
+  });
+  const allLabel = (0, Translate_1.translate)({
+    id: "theme.openapi.schema.expansion.all",
+    message: "All",
+    description: "Label for the expand-all option",
+  });
+  return react_1.default.createElement(
+    "span",
+    { className: "openapi-schema-expansion" },
+    react_1.default.createElement(
+      "button",
+      {
+        ref: buttonRef,
+        type: "button",
+        className: "openapi-schema-expansion__trigger",
+        "aria-haspopup": "menu",
+        "aria-expanded": open,
+        "aria-controls": open ? popoverId : undefined,
+        "aria-label": buttonLabel,
+        title: buttonLabel,
+        onClick: (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          setOpen((prev) => !prev);
+        },
+      },
+      react_1.default.createElement(ExpandIcon, null)
+    ),
+    open &&
+      coords &&
+      react_1.default.createElement(
+        "div",
+        {
+          ref: popoverRef,
+          id: popoverId,
+          role: "menu",
+          "aria-label": menuLabel,
+          className: "openapi-schema-expansion__popover",
+          style: { top: coords.top, right: coords.right },
+          onKeyDown: onMenuKeyDown,
+          onClick: (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+          },
+        },
+        options.map((value, index) => {
+          const isAll = value === ALL_VALUE;
+          const label = isAll ? allLabel : String(value);
+          const optionAriaLabel = isAll
+            ? allLabel
+            : (0, Translate_1.translate)(
+                {
+                  id: "theme.openapi.schema.expansion.depthOption",
+                  message: "Expand to depth {depth}",
+                  description: "Accessible label for a depth option",
+                },
+                { depth: value }
+              );
+          const isActive = level === value;
+          return react_1.default.createElement(
+            "button",
+            {
+              key: isAll ? "all" : value,
+              ref: (el) => {
+                optionRefs.current[index] = el;
+              },
+              type: "button",
+              role: "menuitemradio",
+              "aria-checked": isActive,
+              "aria-label": optionAriaLabel,
+              tabIndex: index === activeIndex ? 0 : -1,
+              className: (0, clsx_1.default)(
+                "openapi-schema-expansion__option",
+                {
+                  "openapi-schema-expansion__option--active": isActive,
+                }
+              ),
+              onClick: () => choose(value),
+            },
+            label
+          );
+        })
+      )
+  );
+};
+exports.default = SchemaExpansionControl;

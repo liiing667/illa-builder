@@ -1,0 +1,74 @@
+import { Combobox as BaseCombobox } from '@base-ui/react/combobox';
+import { type CSSProperties, type ReactNode } from 'react';
+import type { IconElement, Size } from '../../types.js';
+/** Renders the items of one group from grouped `items`, inside a Group. Base UI's part, unstyled. */
+export declare const Collection: typeof BaseCombobox.Collection;
+/** Base UI's matcher for `filter`, with locale-aware `contains`, `startsWith` and `endsWith`. */
+export declare const useFilter: typeof BaseCombobox.useFilter;
+export type RootProps<Value, Multiple extends boolean | undefined = false, Item = Value> = BaseCombobox.Root.Props<Value, Multiple, Item> & {
+    size?: Exclude<Size, 'xs'>;
+};
+/**
+ * Groups the input and the list, and holds the value. Pass `items` so the
+ * list filters as people type and `Empty` knows when nothing matches.
+ */
+export declare function Root<Value, Multiple extends boolean | undefined = false, Item = Value>({ size, ...props }: RootProps<Value, Multiple, Item>): import("react/jsx-runtime").JSX.Element;
+export interface InputProps extends Omit<BaseCombobox.Input.Props, 'size' | 'className' | 'style'> {
+    /** A Lucide element at the start. Default a search icon; `null` drops it. */
+    icon?: IconElement | null;
+    /** The accessible name of the chevron that opens the list. Default "Show options". */
+    triggerLabel?: string;
+    /** Classes for the visible box around the input. */
+    className?: string;
+    /** Styles for the visible box around the input. */
+    style?: CSSProperties;
+}
+/**
+ * The text box people type in: an Input with a search icon and a chevron that
+ * opens the list. The ref and every other prop go to the `<input>`;
+ * `className` and `style` go to the box around it.
+ */
+export declare const Input: import("react").ForwardRefExoticComponent<Omit<InputProps, "ref"> & import("react").RefAttributes<HTMLInputElement>>;
+type PositionerProps = Pick<BaseCombobox.Positioner.Props, 'side' | 'align' | 'collisionAvoidance' | 'collisionBoundary' | 'sticky' | 'anchor' | 'positionMethod' | 'disableAnchorTracking'>;
+export interface PopupProps extends BaseCombobox.Popup.Props, PositionerProps {
+    /** Where the list is portaled to. Default `document.body`. */
+    container?: BaseCombobox.Portal.Props['container'];
+}
+/** The floating panel under the input. Holds `Empty` and `List`. */
+export declare const Popup: import("react").ForwardRefExoticComponent<Omit<PopupProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;
+export interface ListProps extends BaseCombobox.List.Props {
+}
+/** The items. Pass a function child to render each of the root's filtered `items`. */
+export declare const List: import("react").ForwardRefExoticComponent<Omit<ListProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;
+export interface ItemProps extends BaseCombobox.Item.Props {
+    /** A decorative element before the label, such as a Lucide icon, emoji or identity mark. */
+    icon?: IconElement;
+    children?: ReactNode;
+}
+/** One option, with a check at the end when chosen. */
+export declare const Item: import("react").ForwardRefExoticComponent<Omit<ItemProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;
+export interface RowProps extends BaseCombobox.Row.Props {
+}
+/**
+ * One row of a grid, with `grid` on the root: its items are square cells for
+ * an icon or an emoji, and arrow keys move across rows and columns. Split the
+ * filtered items into rows of a fixed count.
+ */
+export declare const Row: import("react").ForwardRefExoticComponent<Omit<RowProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;
+export interface EmptyProps extends BaseCombobox.Empty.Props {
+}
+/** What shows when nothing matches, such as "No tags found". Always mounted, so screen readers hear it. */
+export declare const Empty: import("react").ForwardRefExoticComponent<Omit<EmptyProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;
+export interface GroupProps extends BaseCombobox.Group.Props {
+}
+/** A labeled set of items. With grouped `items`, render its items with `Collection`. */
+export declare const Group: import("react").ForwardRefExoticComponent<Omit<GroupProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;
+export interface GroupLabelProps extends BaseCombobox.GroupLabel.Props {
+}
+/** The name of a Group. */
+export declare const GroupLabel: import("react").ForwardRefExoticComponent<Omit<GroupLabelProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;
+export interface SeparatorProps extends BaseCombobox.Separator.Props {
+}
+/** A line between groups of items. */
+export declare const Separator: import("react").ForwardRefExoticComponent<Omit<SeparatorProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;
+export {};

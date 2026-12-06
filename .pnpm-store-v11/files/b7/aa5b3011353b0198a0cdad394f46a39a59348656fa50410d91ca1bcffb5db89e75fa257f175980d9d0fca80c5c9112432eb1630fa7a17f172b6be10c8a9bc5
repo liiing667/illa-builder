@@ -1,0 +1,3 @@
+'use client';
+var t=["side","align","collisionAvoidance","collisionBoundary","sticky","anchor","positionMethod","disableAnchorTracking","alignItemWithTrigger"];function r(s){let e={},i={};for(let[o,n]of Object.entries(s))t.includes(o)?n!==void 0&&(e[o]=n):i[o]=n;return[e,i]}export{r as splitPositioner};
+//# sourceMappingURL=popup.js.map

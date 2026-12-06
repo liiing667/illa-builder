@@ -1,0 +1,3 @@
+'use client';
+import{Fieldset as s}from"@base-ui/react/fieldset";import{forwardRef as i}from"react";import{withClass as d}from"../../internal/class-name.js";import{SizeContext as m,useRowSize as f}from"../../internal/size.js";import{jsx as r}from"react/jsx-runtime";var L=i(function({size:e,className:o,...t},l){let p=f(e);return r(m.Provider,{value:p,children:r(s.Root,{ref:l,...t,className:d("mu-fieldset-root",o)})})}),P=i(function({className:e,...o},t){return r(s.Legend,{ref:t,...o,className:d("mu-fieldset-legend mu-label",e)})});export{P as Legend,L as Root};
+//# sourceMappingURL=fieldset.js.map

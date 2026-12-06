@@ -1,0 +1,47 @@
+import { Dialog as BaseDialog } from '@base-ui/react/dialog';
+import { type HTMLAttributes } from 'react';
+export type RootProps = BaseDialog.Root.Props;
+export interface TriggerProps extends BaseDialog.Trigger.Props {
+}
+export interface PopupProps extends BaseDialog.Popup.Props {
+    /** Where the dialog is portaled to. Default `document.body`. */
+    container?: BaseDialog.Portal.Props['container'];
+    /** Below `breakpoint-sm` the dialog becomes a sheet from the bottom. `false` keeps it centered. Default true. */
+    sheet?: boolean;
+}
+export interface VariantProps {
+    /**
+     * `panel` (default) pads the content `space-5`, stacks it `space-4` apart and
+     * adds the X. `bare` keeps the surface, radius and border but has no padding,
+     * gap or X: the content runs edge to edge, for a search palette or an image.
+     */
+    variant?: 'panel' | 'bare';
+    /**
+     * Covers the whole screen with square corners, at every width, instead of
+     * a centered panel or a sheet. With `bare`, for an image viewer.
+     */
+    fullScreen?: boolean;
+}
+export interface TitleProps extends BaseDialog.Title.Props {
+}
+export interface DescriptionProps extends BaseDialog.Description.Props {
+}
+export interface CloseProps extends BaseDialog.Close.Props {
+}
+export interface FooterProps extends HTMLAttributes<HTMLDivElement> {
+}
+/**
+ * Builds the styled parts on Base UI's Dialog or AlertDialog, which share
+ * their anatomy. `closeButton` adds the X at the top inline end of the popup.
+ */
+export declare function createDialogParts(Base: typeof BaseDialog, name: 'dialog' | 'alert-dialog', closeButton: boolean): {
+    Root: <Payload>(props: BaseDialog.Root.Props<Payload>) => React.JSX.Element;
+    Trigger: import("react").ForwardRefExoticComponent<Omit<TriggerProps, "ref"> & import("react").RefAttributes<HTMLButtonElement>>;
+    Popup: import("react").ForwardRefExoticComponent<Omit<PopupProps & VariantProps & {
+        closeLabel?: string;
+    }, "ref"> & import("react").RefAttributes<HTMLDivElement>>;
+    Title: import("react").ForwardRefExoticComponent<Omit<TitleProps, "ref"> & import("react").RefAttributes<HTMLHeadingElement>>;
+    Description: import("react").ForwardRefExoticComponent<Omit<DescriptionProps, "ref"> & import("react").RefAttributes<HTMLParagraphElement>>;
+    Close: import("react").ForwardRefExoticComponent<Omit<CloseProps, "ref"> & import("react").RefAttributes<HTMLButtonElement>>;
+    Footer: import("react").ForwardRefExoticComponent<FooterProps & import("react").RefAttributes<HTMLDivElement>>;
+};

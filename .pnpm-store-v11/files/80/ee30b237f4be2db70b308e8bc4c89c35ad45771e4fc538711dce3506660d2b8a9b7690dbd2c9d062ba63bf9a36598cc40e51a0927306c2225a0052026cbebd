@@ -1,0 +1,2 @@
+import type { Extension } from '../extension.js';
+export declare function defaultKeymap(): Extension;

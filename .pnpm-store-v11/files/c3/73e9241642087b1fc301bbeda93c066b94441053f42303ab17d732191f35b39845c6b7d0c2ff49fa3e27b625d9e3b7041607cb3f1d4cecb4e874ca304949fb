@@ -1,0 +1,28 @@
+export interface WidgetRender {
+    /** Fills the widget's element. May return a cleanup function, called before the next render and on removal. */
+    (element: HTMLElement): void | (() => void);
+}
+export interface Widget {
+    /** The element the widget renders into. It is not editable text. */
+    readonly element: HTMLElement;
+    /** The block the widget is shown after. */
+    readonly blockId: string;
+    readonly isRemoved: boolean;
+    /** Renders again, with a new render function if given. */
+    update(render?: WidgetRender): void;
+    remove(): void;
+}
+export declare class WidgetImpl implements Widget {
+    readonly element: HTMLElement;
+    private render;
+    private readonly onRemove;
+    blockId: string;
+    /** In source mode, the text offset the widget sits after. */
+    offset: number;
+    isRemoved: boolean;
+    private cleanup;
+    constructor(element: HTMLElement, blockId: string, render: WidgetRender, onRemove: (widget: WidgetImpl) => void);
+    update(render?: WidgetRender): void;
+    remove(): void;
+    private paint;
+}

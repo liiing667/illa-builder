@@ -1,0 +1,44 @@
+import { Drawer as BaseDrawer } from '@base-ui/react/drawer';
+/** The edge a drawer slides from. `start` and `end` follow the text direction. */
+export type DrawerSide = 'start' | 'end' | 'bottom';
+export interface RootProps extends Omit<BaseDrawer.Root.Props, 'swipeDirection' | 'snapPoints' | 'defaultSnapPoint' | 'snapPoint' | 'onSnapPointChange' | 'snapToSequentialPoints'> {
+    /** The edge it slides from, and swipes back to. `start` is the left edge in a left-to-right page. Default `end`. */
+    side?: DrawerSide;
+}
+/** Groups a trigger and its drawer. Controlled with `open` and `onOpenChange`. */
+export declare function Root({ side, ...props }: RootProps): import("react/jsx-runtime").JSX.Element;
+export interface TriggerProps extends BaseDrawer.Trigger.Props {
+}
+/** Opens the drawer. Usually `render={<Button />}`. */
+export declare const Trigger: import("react").ForwardRefExoticComponent<Omit<TriggerProps, "ref"> & import("react").RefAttributes<HTMLButtonElement>>;
+export interface PopupProps extends BaseDrawer.Popup.Props {
+    /** Where the drawer is portaled to. Default `document.body`. */
+    container?: BaseDrawer.Portal.Props['container'];
+    /**
+     * `panel` (default) pads the content `space-5`, stacks it `space-4` apart
+     * and adds the X. `bare` has no padding, gap or X, for content that lays
+     * itself out, such as an app's navigation sidebar: its content is exactly
+     * the drawer's height, so the app's own region scrolls, and its Close is
+     * for screen readers only.
+     */
+    variant?: 'panel' | 'bare';
+    /** The accessible name of the X, or of the screen-reader Close in `bare`. Default "Close". */
+    closeLabel?: string;
+}
+/**
+ * The panel against one edge of the screen, over a dimmed backdrop, full
+ * height (or full width from the bottom). Swipe it back to its edge to close.
+ */
+export declare const Popup: import("react").ForwardRefExoticComponent<Omit<PopupProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;
+export interface TitleProps extends BaseDrawer.Title.Props {
+}
+/** The drawer's heading, an `<h2>`. Names it for screen readers; hide it with `mu-visually-hidden` when the content names itself. */
+export declare const Title: import("react").ForwardRefExoticComponent<Omit<TitleProps, "ref"> & import("react").RefAttributes<HTMLHeadingElement>>;
+export interface DescriptionProps extends BaseDrawer.Description.Props {
+}
+/** A `<p>` under the title. */
+export declare const Description: import("react").ForwardRefExoticComponent<Omit<DescriptionProps, "ref"> & import("react").RefAttributes<HTMLParagraphElement>>;
+export interface CloseProps extends BaseDrawer.Close.Props {
+}
+/** Closes the drawer, such as a link in a navigation drawer. Usually `render={<Button />}`. */
+export declare const Close: import("react").ForwardRefExoticComponent<Omit<CloseProps, "ref"> & import("react").RefAttributes<HTMLButtonElement>>;

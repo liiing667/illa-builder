@@ -1,0 +1,11 @@
+import { useRender } from '@base-ui/react/use-render';
+export interface LinkProps extends useRender.ComponentProps<'a'> {
+    /** For navigation that shouldn't draw the eye: `text-secondary`, `text` on hover. */
+    muted?: boolean;
+    /** Opens in a new tab and shows an arrow. */
+    external?: boolean;
+    /** `always` inside running text, so the link isn't told apart by color alone. Default `hover`. */
+    underline?: 'hover' | 'always';
+}
+/** Goes somewhere. Accent text that underlines on hover and focus. */
+export declare const Link: import("react").ForwardRefExoticComponent<Omit<LinkProps, "ref"> & import("react").RefAttributes<HTMLAnchorElement>>;

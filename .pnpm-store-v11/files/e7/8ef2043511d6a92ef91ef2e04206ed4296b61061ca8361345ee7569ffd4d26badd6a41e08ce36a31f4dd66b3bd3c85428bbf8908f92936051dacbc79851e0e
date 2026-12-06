@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../../src/components/popover/classes.ts"],
+  "sourcesContent": ["export type PopoverVariant = 'panel' | 'list';\n\nexport interface PopoverClassesOptions {\n  /** `panel` pads its content and stacks it `space-3` apart; `list` holds rows with a Menu's `space-1` padding and no gap. */\n  variant?: PopoverVariant;\n}\n\n/** The classes of each part of a Popover. */\nexport interface PopoverClasses {\n  /** The panel: a bordered surface, `popover-width` wide. */\n  popup: string;\n  /** The panel's heading. */\n  title: string;\n  /** One line under the title. */\n  description: string;\n}\n\n/**\n * The classes that make an app's own floating panel look like a Popover, such\n * as an emoji picker. See docs/custom-components.md.\n */\nexport function popoverClasses({ variant = 'panel' }: PopoverClassesOptions = {}): PopoverClasses {\n  return {\n    popup: `mu-popover-popup${variant === 'list' ? ' mu-popover-list' : ''} mu-popup mu-popup-motion mu-base mu-s-md`,\n    title: 'mu-popover-title mu-label',\n    description: 'mu-popover-description mu-caption',\n  };\n}\n"],
+  "mappings": ";AAqBO,SAASA,EAAe,CAAE,QAAAC,EAAU,OAAQ,EAA2B,CAAC,EAAmB,CAChG,MAAO,CACL,MAAO,mBAAmBA,IAAY,OAAS,mBAAqB,EAAE,4CACtE,MAAO,4BACP,YAAa,mCACf,CACF",
+  "names": ["popoverClasses", "variant"]
+}

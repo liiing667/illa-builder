@@ -1,0 +1,21 @@
+/// <reference types="node" />
+/**
+ * ShellCheck Architecture arguments.
+ */
+export type ShellCheckArchitectureArgs = {
+    /**
+     * Architecture.
+     */
+    architecture?: NodeJS.Architecture;
+    /**
+     * Platform.
+     */
+    platform?: NodeJS.Platform;
+};
+/**
+ * Convert architecture to ShellCheck architecture.
+ *
+ * @param args - Arguments.
+ * @returns ShellCheck architecture.
+ */
+export declare function shellCheckArchitecture(args?: ShellCheckArchitectureArgs): "" | import("../types").ShellCheckArchitecture;

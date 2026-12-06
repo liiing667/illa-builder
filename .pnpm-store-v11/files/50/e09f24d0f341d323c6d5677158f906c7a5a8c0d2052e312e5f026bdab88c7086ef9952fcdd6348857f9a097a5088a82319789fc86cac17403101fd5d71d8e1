@@ -1,0 +1,4 @@
+import type { Add } from "./index.js";
+
+declare const Icon: typeof Add;
+export default Icon;

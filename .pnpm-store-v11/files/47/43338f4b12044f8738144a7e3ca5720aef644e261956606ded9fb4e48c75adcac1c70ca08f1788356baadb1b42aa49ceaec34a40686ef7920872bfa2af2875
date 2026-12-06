@@ -1,0 +1,22 @@
+import { Tabs as BaseTabs } from '@base-ui/react/tabs';
+import { type ReactNode } from 'react';
+import type { IconElement, Size } from '../../types.js';
+export interface RootProps extends BaseTabs.Root.Props {
+    size?: Exclude<Size, 'xs'>;
+}
+/** Switches between sections of the same page. Holds a List and one Panel per tab. */
+export declare const Root: import("react").ForwardRefExoticComponent<Omit<RootProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;
+export interface ListProps extends BaseTabs.List.Props {
+}
+/** The well that holds the tabs, with the selected key built in. */
+export declare const List: import("react").ForwardRefExoticComponent<Omit<ListProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;
+export interface TabProps extends BaseTabs.Tab.Props {
+    icon?: IconElement;
+    children?: ReactNode;
+}
+/** One tab. Its `value` matches a Panel's. */
+export declare const Tab: import("react").ForwardRefExoticComponent<Omit<TabProps, "ref"> & import("react").RefAttributes<HTMLElement>>;
+export interface PanelProps extends BaseTabs.Panel.Props {
+}
+/** The content of one tab. */
+export declare const Panel: import("react").ForwardRefExoticComponent<Omit<PanelProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;

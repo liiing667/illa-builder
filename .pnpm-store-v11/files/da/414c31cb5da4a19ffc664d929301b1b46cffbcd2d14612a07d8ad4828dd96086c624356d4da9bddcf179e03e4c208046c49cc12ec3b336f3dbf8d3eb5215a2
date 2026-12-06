@@ -1,0 +1,21 @@
+import { type Extension } from '@usememos/editor';
+import { type Emoji } from './search.js';
+export { type Emoji, parseEmoji, searchEmoji } from './search.js';
+export interface EmojiOptions {
+    /** The suggestion's name, for `editor.suggestion.open(name)`. Default `emoji`. */
+    readonly name?: string;
+    /** Most emoji shown. Default 8. */
+    readonly limit?: number;
+    /** Characters typed after `:` before the popup opens, so `:)` and `a :b` stay quiet. Default 2. Ctrl+Space opens it sooner. */
+    readonly minLength?: number;
+    /** Accessible name of the popup. Default `Emoji`. */
+    readonly label?: string;
+}
+/** Every emoji the extension offers, loaded once on first use. */
+export declare function loadEmoji(): Promise<readonly Emoji[]>;
+/**
+ * Emoji autocomplete: typing `:` and two letters at the start of a word lists
+ * emoji by GitHub's names and tags (`:tada`, `:party`). A pick replaces the
+ * typed name with the emoji, so the Markdown holds the character itself.
+ */
+export declare function emoji(options?: EmojiOptions): Extension;

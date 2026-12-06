@@ -3,6 +3,7 @@ import { FC, memo, useCallback, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useDispatch } from "react-redux"
 import {
+  Checkbox,
   Dropdown,
   PlusIcon,
   SettingIcon,
@@ -39,6 +40,8 @@ const PageItem: FC<PageItemProps> = (props) => {
     subPagePaths,
     currentPagePath,
     currentSubPagePath,
+    batchSelected,
+    onBatchSelect,
   } = props
 
   const isSelected = !currentSubPagePath && currentPagePath === pageName
@@ -166,6 +169,17 @@ const PageItem: FC<PageItemProps> = (props) => {
             >
               <div css={pageItemInnerContainerStyle}>
                 <div css={pageNameContainerStyle}>
+                  {level === 1 && onBatchSelect && (
+                    <span onClick={(e) => e.stopPropagation()}>
+                      <Checkbox
+                        colorScheme="techPurple"
+                        checked={!!batchSelected}
+                        onChange={(selected) =>
+                          onBatchSelect(pageName, selected)
+                        }
+                      />
+                    </span>
+                  )}
                   {!parentPageName && <WebsiteIcon />}
                   {parentPageName && (
                     <span css={parentPageNameStyle}>/{parentPageName}</span>

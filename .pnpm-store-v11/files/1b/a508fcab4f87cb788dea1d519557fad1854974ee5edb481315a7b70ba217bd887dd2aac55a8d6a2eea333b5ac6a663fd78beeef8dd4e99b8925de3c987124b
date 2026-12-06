@@ -1,0 +1,21 @@
+/**
+ * Standardization rules for handling images
+ */
+export declare const imageRules: {
+    selector: string;
+    element: string;
+    transform: (el: Element, doc: Document) => Element;
+}[];
+/**
+ * Check if a string is a base64 placeholder image
+ */
+export declare function isBase64Placeholder(src: string): boolean;
+/**
+ * Extract the highest-resolution URL from a srcset attribute.
+ * Markdown keeps a single src, so pick the largest candidate rather than the
+ * first (which is usually the smallest).
+ * Handles URLs that contain commas (e.g., Substack CDN URLs like
+ * https://substackcdn.com/image/fetch/$s_!YemM!,w_424,c_limit,f_webp/...)
+ * by parsing based on width/density descriptors rather than splitting on commas.
+ */
+export declare function extractLargestUrlFromSrcset(srcset: string): string | null;

@@ -1,0 +1,62 @@
+//#region src/endpoint/connect/key.ts
+/** The prefix every Restate Cloud key starts with. */
+const CLOUD_KEY_PREFIX = "rstcloudv1_";
+/** The shape shown in errors. */
+const CLOUD_KEY_SHAPE = `${CLOUD_KEY_PREFIX}<base58>`;
+const BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+/**
+* Parse a Restate Cloud key (`rstcloudv1_<base58>`) into its query parameters,
+* in order. Throws an `Error` whose message starts with `what` (the variable
+* or option the value came from) when the string does not follow the format;
+* the message says what is wrong, shows the expected shape and links `help`.
+*
+* @param value the key string
+* @param what how to call the value in errors, e.g. `RESTATE_CONNECT_KEY`
+* @param help where to get a fresh key, linked in every error
+*/
+function parseCloudKey(value, what, help) {
+	const fail = (reason) => {
+		throw new Error(`${what} is not a Restate Cloud key (${reason}); expected ${CLOUD_KEY_SHAPE} — copy it again from ${help}`);
+	};
+	const trimmed = value.trim();
+	if (!trimmed.startsWith(CLOUD_KEY_PREFIX)) return fail(`it does not start with ${CLOUD_KEY_PREFIX}`);
+	const encoded = trimmed.slice(11);
+	const corrupted = () => fail("it is truncated or corrupted");
+	if (encoded === "") return corrupted();
+	let query;
+	try {
+		query = new TextDecoder("utf-8", { fatal: true }).decode(base58Decode(encoded));
+	} catch {
+		return corrupted();
+	}
+	if (!/^[\x21-\x7e]+$/.test(query)) return corrupted();
+	const params = [...new URLSearchParams(query).entries()];
+	if (params.some(([name]) => name === "")) return corrupted();
+	return params;
+}
+/** Decode base58 (Bitcoin alphabet); throws on a character outside it. */
+function base58Decode(text) {
+	const digits = [];
+	for (const char of text) {
+		let carry = BASE58_ALPHABET.indexOf(char);
+		if (carry < 0) throw new Error(`not base58: ${JSON.stringify(char)}`);
+		for (let i = 0; i < digits.length; i++) {
+			carry += digits[i] * 58;
+			digits[i] = carry & 255;
+			carry >>= 8;
+		}
+		while (carry > 0) {
+			digits.push(carry & 255);
+			carry >>= 8;
+		}
+	}
+	let zeros = 0;
+	while (zeros < text.length && text[zeros] === "1") zeros++;
+	const out = new Uint8Array(zeros + digits.length);
+	for (let i = 0; i < digits.length; i++) out[zeros + i] = digits[digits.length - 1 - i];
+	return out;
+}
+
+//#endregion
+export { parseCloudKey };
+//# sourceMappingURL=key.js.map

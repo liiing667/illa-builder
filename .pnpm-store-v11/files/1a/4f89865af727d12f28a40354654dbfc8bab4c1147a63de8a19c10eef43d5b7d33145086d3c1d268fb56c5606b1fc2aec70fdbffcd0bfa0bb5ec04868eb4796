@@ -1,0 +1,102 @@
+"use strict";
+/* ============================================================================
+ * Copyright (c) Palo Alto Networks
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ * ========================================================================== */
+Object.defineProperty(exports, "__esModule", { value: true });
+const languages_1 = require("./languages");
+const baseLang = (language, codeSampleLanguage) => ({
+  highlight: language,
+  language,
+  codeSampleLanguage,
+  logoClass: language,
+  variant: "http",
+  variants: ["http"],
+});
+describe("mergeCodeSampleLanguage", () => {
+  it("returns the language unchanged when no codeSamples target it", () => {
+    const langs = [baseLang("python", "Python")];
+    const result = (0, languages_1.mergeCodeSampleLanguage)(langs, []);
+    expect(result[0]).toEqual(langs[0]);
+    expect(result[0].samples).toBeUndefined();
+  });
+  it("attaches a single sample with no label using an indexed id", () => {
+    const samples = [{ lang: "Python", source: "print('hi')" }];
+    const [py] = (0, languages_1.mergeCodeSampleLanguage)(
+      [baseLang("python", "Python")],
+      samples
+    );
+    expect(py.samples).toEqual(["Python-0"]);
+    expect(py.samplesLabels).toEqual(["Python"]);
+    expect(py.samplesSources).toEqual(["print('hi')"]);
+    expect(py.sample).toBe("Python-0");
+  });
+  it("attaches a single sample with a label using lang-label id", () => {
+    const samples = [{ lang: "PHP", label: "Custom", source: "<?php" }];
+    const [php] = (0, languages_1.mergeCodeSampleLanguage)(
+      [baseLang("php", "PHP")],
+      samples
+    );
+    expect(php.samples).toEqual(["PHP-Custom"]);
+    expect(php.samplesLabels).toEqual(["Custom"]);
+  });
+  it("produces unique ids for multiple samples sharing a lang with distinct labels (#1204)", () => {
+    const samples = [
+      { lang: "Python", label: "KeyPair Auth", source: "a" },
+      { lang: "Python", label: "Basic Auth", source: "b" },
+      { lang: "Python", label: "OAuth", source: "c" },
+    ];
+    const [py] = (0, languages_1.mergeCodeSampleLanguage)(
+      [baseLang("python", "Python")],
+      samples
+    );
+    expect(py.samples).toEqual([
+      "Python-KeyPair Auth",
+      "Python-Basic Auth",
+      "Python-OAuth",
+    ]);
+    expect(new Set(py.samples).size).toBe(3);
+    expect(py.samplesLabels).toEqual(["KeyPair Auth", "Basic Auth", "OAuth"]);
+    expect(py.samplesSources).toEqual(["a", "b", "c"]);
+  });
+  it("produces unique indexed ids for multiple samples sharing a lang without labels", () => {
+    const samples = [
+      { lang: "PowerShell", source: "x" },
+      { lang: "PowerShell", source: "y" },
+    ];
+    const [ps] = (0, languages_1.mergeCodeSampleLanguage)(
+      [baseLang("powershell", "PowerShell")],
+      samples
+    );
+    expect(ps.samples).toEqual(["PowerShell-0", "PowerShell-1"]);
+    expect(new Set(ps.samples).size).toBe(2);
+    expect(ps.samplesLabels).toEqual(["PowerShell", "PowerShell"]);
+  });
+  it("defensively suffixes ids when lang+label collides", () => {
+    const samples = [
+      { lang: "Java", label: "Auth", source: "a" },
+      { lang: "Java", label: "Auth", source: "b" },
+    ];
+    const [java] = (0, languages_1.mergeCodeSampleLanguage)(
+      [baseLang("java", "Java")],
+      samples
+    );
+    expect(java.samples).toEqual(["Java-Auth", "Java-Auth-1"]);
+    expect(new Set(java.samples).size).toBe(2);
+    expect(java.samplesLabels).toEqual(["Auth", "Auth"]);
+  });
+  it("filters codeSamples by codeSampleLanguage and leaves other languages alone", () => {
+    const samples = [
+      { lang: "Python", label: "A", source: "a" },
+      { lang: "Java", label: "B", source: "b" },
+    ];
+    const result = (0, languages_1.mergeCodeSampleLanguage)(
+      [baseLang("python", "Python"), baseLang("php", "PHP")],
+      samples
+    );
+    expect(result[0].samples).toEqual(["Python-A"]);
+    expect(result[1].samples).toBeUndefined();
+  });
+});

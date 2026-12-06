@@ -1,0 +1,2 @@
+let n=null;function u(e){if(!/^[A-Za-z][A-Za-z0-9]{0,31}$/.test(e))return;n??=document.createElement("textarea");const r=`&${e};`;n.innerHTML=r;const t=n.value;if(!(t===r||t.endsWith(";")&&e!=="semi"))return t}export{u as lookupEntity};
+//# sourceMappingURL=entities.dom.js.map

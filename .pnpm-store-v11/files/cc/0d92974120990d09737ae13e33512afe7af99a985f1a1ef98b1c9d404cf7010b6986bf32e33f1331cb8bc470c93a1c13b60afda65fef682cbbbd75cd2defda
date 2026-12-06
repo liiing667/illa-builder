@@ -1,0 +1,140 @@
+import { type MarkdownSource } from './markdown/source.js';
+import type { Range } from './markdown/ast.js';
+import { type Segment } from './markdown/sourceMap.js';
+import { type Doc, type EditorState, type Position, type Selection } from './model.js';
+/** The ID of the one block that holds the text in source mode. */
+export declare const SOURCE_ID = "mbe-source";
+export type EditorMode = 'rich' | 'source';
+export declare function sourceDoc(text: string): Doc;
+export declare function isSourceDoc(doc: Doc): boolean;
+/** The text of a source document. */
+export declare function sourceText(doc: Doc): string;
+export declare function sourcePosition(offset: number): Position;
+export declare function sourceState(text: string, anchor: number, focus?: number): EditorState;
+/** The selected range of a source state, in text order. */
+export declare function sourceRange(state: EditorState): {
+    from: number;
+    to: number;
+};
+/** Inserts text at the selection, replacing it. */
+export declare function insertSourceText(state: EditorState, insert: string): EditorState;
+/**
+ * Inserts text at `offset` without replacing anything. With `block`, the
+ * text goes on lines of its own: a line break is added before it unless it
+ * starts a line, and after it unless a line break or the end follows.
+ */
+export declare function insertSourceAt(state: EditorState, offset: number, insert: string, block: boolean, keepSelection: boolean): EditorState;
+/** Backspace: deletes the selection or the character before the caret; nothing at the start. */
+export declare function sourceDeleteBackward(state: EditorState, previous: (text: string, offset: number) => number): EditorState | null;
+/** Delete: deletes the selection or the character after the caret; nothing at the end. */
+export declare function sourceDeleteForward(state: EditorState, next: (text: string, offset: number) => number): EditorState | null;
+/**
+ * Enter in source mode: on a list item, continues the list (the next number,
+ * an unticked task box); on an empty item, removes the marker, or outdents a
+ * nested item, as Enter in an empty item does in rich mode. Elsewhere, and
+ * before an item's marker, a line break.
+ */
+export declare function sourceEnter(state: EditorState): EditorState;
+/**
+ * Tab and Shift+Tab in source mode on list items: nests the items under the
+ * item before them, or moves them out to their parent's level, with the
+ * lines nested under them, and numbers the lists they left and joined.
+ * Returns null when the selection is not on list items, for indenting as in
+ * a code block; returns the state unchanged when the item cannot move.
+ */
+export declare function sourceIndentList(state: EditorState, delta: 1 | -1): EditorState | null;
+/** Where an offset in `before` moves to in `after`, when the change between them is one replaced range. */
+/** The one range an edit replaced: `[from, toBefore)` of `before` became `[from, toAfter)` of `after`. */
+export declare function changedRange(before: string, after: string): {
+    from: number;
+    toBefore: number;
+    toAfter: number;
+};
+export declare function mapOffset(offset: number, before: string, after: string): number;
+interface Placed {
+    /** Where the block's text starts in the source, or its source's start. */
+    readonly start: number;
+    /** Where the block's source ends. */
+    readonly end: number;
+    readonly text: string | null;
+    /** The block's source map and the source range its text covers, when loading made one (see `markdown/sourceMap.ts`). */
+    readonly segments: readonly Segment[] | null;
+    readonly span: Range | null;
+}
+/**
+ * The offset in `loaded`'s text for a position in a rich document whose
+ * blocks match `loaded`'s by index. With the block's source map, the caret
+ * keeps its place in the text, past any syntax before it (an offset on
+ * syntax goes to the text after it). Without one, a table or a section, it
+ * keeps its column when the block's text before it appears verbatim in the
+ * source; otherwise it goes to the start of the block's text.
+ */
+export declare function toSourceOffset(doc: Doc, pos: Position, loaded: {
+    doc: Doc;
+    source: MarkdownSource;
+}, placed?: Placed[]): number;
+/**
+ * The position in `loaded`'s document for an offset in its text: the block
+ * whose source holds it, at the same place in its text. An offset on syntax
+ * goes to the text after it, and one inside an image or an escape before it.
+ */
+export declare function fromSourceOffset(offset: number, loaded: {
+    doc: Doc;
+    source: MarkdownSource;
+}, placed?: Placed[]): Position;
+/** Maps a selection of a rich document to offsets in `loaded`'s text. */
+export declare function selectionToSource(doc: Doc, sel: Selection, loaded: {
+    doc: Doc;
+    source: MarkdownSource;
+}): {
+    anchor: number;
+    focus: number;
+};
+/** Maps offsets in a text to a selection of `loaded`, the document loaded from it. */
+export declare function selectionFromSource(anchor: number, focus: number, loaded: {
+    doc: Doc;
+    source: MarkdownSource;
+}): Selection;
+/** Where a block's source ends in `loaded`'s text, for a widget that follows the block. */
+export declare function blockEndOffset(doc: Doc, blockId: string, loaded: {
+    doc: Doc;
+    source: MarkdownSource;
+}): number;
+export type WrapMarker = '**' | '*' | '`' | '~~';
+/**
+ * Wraps the selection in `marker`, or unwraps it when it is already wrapped,
+ * whether or not the markers are selected. The wrapped range is trimmed of
+ * whitespace, since `** foo**` is not strong. With no selection, the word at
+ * the caret; on whitespace, the pair is inserted with the caret between the
+ * markers. Italic inside strong adds its own star, so `**bold**` becomes
+ * `***bold***`, and a run of three unwraps one. A code span's backticks are
+ * one more than any run inside it.
+ */
+export declare function sourceToggleWrap(state: EditorState, marker: WrapMarker): EditorState;
+/**
+ * Sets the heading level of the selected lines, after any quote markers: the
+ * `#`s replace a list marker or another level, and a level every line already
+ * has, or level 0, removes them, as `setParagraph` does.
+ */
+export declare function sourceSetHeading(state: EditorState, level: number): EditorState | null;
+export type SourceListKind = 'bullet' | 'ordered' | 'task';
+/**
+ * Makes the selected lines list items of `kind`, after any quote markers,
+ * replacing another kind's marker or a heading's `#`s; when every line is one
+ * already, removes the markers. New ordered items are numbered from the
+ * list they join, or from 1.
+ */
+export declare function sourceToggleList(state: EditorState, kind: SourceListKind): EditorState | null;
+/** Quotes the selected lines with `> `, or, when every line that has text is quoted, removes one quote marker from each. */
+export declare function sourceToggleQuote(state: EditorState): EditorState | null;
+/**
+ * Wraps the selected lines in a code fence, keeping their quote markers; a
+ * blank line becomes an empty fence with the caret in it. When the selection
+ * is in fenced code, removes that fence's lines.
+ */
+export declare function sourceToggleFence(state: EditorState): EditorState | null;
+/** Makes the selected text a link to `url`: `[text](url)`, with the caret after it. Nothing without a selection. */
+export declare function sourceLink(state: EditorState, url: string): EditorState | null;
+/** True when the selection starts in fenced code, where a paste should stay the text as written. */
+export declare function inFence(state: EditorState): boolean;
+export {};

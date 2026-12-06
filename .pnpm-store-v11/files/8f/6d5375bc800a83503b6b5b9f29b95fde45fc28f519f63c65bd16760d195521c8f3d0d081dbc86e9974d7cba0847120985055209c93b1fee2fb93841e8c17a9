@@ -1,0 +1,17 @@
+import type { TextRange } from '../decorations.js';
+import type { Extension } from '../extension.js';
+export interface TextDecoratorOptions {
+    /** Extension name. Default "textDecorator". */
+    name?: string;
+    /** Every match gets `class`. The `g` flag is added if missing. */
+    pattern?: RegExp;
+    /** Returns ranges to decorate. A range's own `class` replaces the default one. */
+    scan?: (text: string) => Iterable<TextRange & {
+        class?: string;
+        attributes?: Readonly<Record<string, string>>;
+    }>;
+    /** Class for each range. */
+    class: string;
+    attributes?: Readonly<Record<string, string>>;
+}
+export declare function textDecorator(options: TextDecoratorOptions): Extension;

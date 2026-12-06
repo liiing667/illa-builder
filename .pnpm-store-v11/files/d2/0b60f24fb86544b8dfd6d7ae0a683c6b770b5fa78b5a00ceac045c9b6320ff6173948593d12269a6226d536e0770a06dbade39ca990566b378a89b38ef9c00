@@ -1,0 +1,59 @@
+{
+  "name": "metascraper-youtube",
+  "description": "Metascraper rules tailored for YouTube pages — richer metadata than generic HTML parsers.",
+  "homepage": "https://github.com/microlinkhq/metascraper/packages/metascraper-youtube",
+  "version": "5.58.1",
+  "types": "src/index.d.ts",
+  "main": "src/index.js",
+  "author": {
+    "email": "hello@microlink.io",
+    "name": "microlink.io",
+    "url": "https://microlink.io"
+  },
+  "repository": {
+    "directory": "packages/metascraper-youtube",
+    "type": "git",
+    "url": "git+https://github.com/microlinkhq/metascraper.git"
+  },
+  "bugs": {
+    "url": "https://github.com/microlinkhq/metascraper/issues"
+  },
+  "keywords": [
+    "channel",
+    "extract",
+    "html",
+    "metadata",
+    "metascraper",
+    "preview",
+    "scraper",
+    "video",
+    "watch",
+    "youtube"
+  ],
+  "dependencies": {
+    "@metascraper/helpers": "5.56.2",
+    "get-video-id": "3",
+    "p-locate": "~7.0.0",
+    "reachable-url": "~2.1.4"
+  },
+  "devDependencies": {
+    "ava": "8"
+  },
+  "engines": {
+    "node": ">= 22"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "test": "NODE_PATH=.. TZ=UTC ava --timeout 15s"
+  },
+  "license": "MIT",
+  "ava": {
+    "files": [
+      "test/**/*.js",
+      "!test/helpers.js"
+    ]
+  },
+  "gitHead": "ba231caba2d7afe37e55921e88a77b02dafcdcf4"
+}

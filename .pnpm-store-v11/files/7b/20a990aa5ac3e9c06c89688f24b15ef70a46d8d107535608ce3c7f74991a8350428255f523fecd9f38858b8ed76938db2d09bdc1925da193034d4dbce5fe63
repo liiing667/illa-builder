@@ -1,0 +1,3 @@
+'use client';
+import{Dialog as r}from"@base-ui/react/dialog";import{createDialogParts as t}from"./parts.js";var o=t(r,"dialog",!0),s=o.Root,i=o.Trigger,a=o.Popup,n=o.Title,P=o.Description,c=o.Close,l=o.Footer;export{c as Close,P as Description,l as Footer,a as Popup,s as Root,n as Title,i as Trigger};
+//# sourceMappingURL=index.js.map

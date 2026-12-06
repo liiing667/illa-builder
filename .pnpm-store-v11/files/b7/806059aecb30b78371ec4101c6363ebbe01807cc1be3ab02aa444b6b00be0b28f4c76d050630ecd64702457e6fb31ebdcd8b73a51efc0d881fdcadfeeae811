@@ -1,0 +1,15 @@
+import { Toggle as BaseToggle } from '@base-ui/react/toggle';
+import { type ReactNode } from 'react';
+import type { ControlShape, IconElement, Size } from '../../types.js';
+export type ToggleVariant = 'ghost' | 'soft';
+export interface ToggleProps extends BaseToggle.Props {
+    size?: Size;
+    /** `ghost` (default) is flat when off; `soft` keeps a quiet fill and a stronger saved-state fill. */
+    variant?: ToggleVariant;
+    shape?: ControlShape;
+    /** A Lucide element before the label. With no children the toggle is square and needs `aria-label`. */
+    icon?: IconElement;
+    children?: ReactNode;
+}
+/** Turns one option on or off and stays pressed while on. Also the item of a ToggleGroup. */
+export declare const Toggle: import("react").ForwardRefExoticComponent<Omit<ToggleProps, "ref"> & import("react").RefAttributes<HTMLButtonElement>>;

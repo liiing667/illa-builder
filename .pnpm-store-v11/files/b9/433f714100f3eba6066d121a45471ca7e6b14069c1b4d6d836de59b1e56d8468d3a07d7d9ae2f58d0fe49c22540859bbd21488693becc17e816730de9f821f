@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../src/internal/size.ts"],
+  "sourcesContent": ["import { createContext, useContext } from 'react';\nimport type { Size } from '../types';\n\n/** The size set on a component's Root, read by its parts. */\nexport const SizeContext = createContext<Size | undefined>(undefined);\n\n/** The size to render at: the component's own prop, else the nearest Root's, else md. */\nexport function useSize(size?: Size): Size {\n  const inherited = useContext(SizeContext);\n  return size ?? inherited ?? 'md';\n}\n\n/** useSize for sized components without xs: text entry, tabs and tables. An xs inherited from a parent renders them at sm. */\nexport function useRowSize(size?: Exclude<Size, 'xs'>): Exclude<Size, 'xs'> {\n  const resolved = useSize(size);\n  return resolved === 'xs' ? 'sm' : resolved;\n}\n"],
+  "mappings": ";AAAA,OAAS,iBAAAA,EAAe,cAAAC,MAAkB,QAInC,IAAMC,EAAcF,EAAgC,MAAS,EAG7D,SAASG,EAAQC,EAAmB,CACzC,IAAMC,EAAYJ,EAAWC,CAAW,EACxC,OAAOE,GAAQC,GAAa,IAC9B,CAGO,SAASC,EAAWF,EAAiD,CAC1E,IAAMG,EAAWJ,EAAQC,CAAI,EAC7B,OAAOG,IAAa,KAAO,KAAOA,CACpC",
+  "names": ["createContext", "useContext", "SizeContext", "useSize", "size", "inherited", "useRowSize", "resolved"]
+}

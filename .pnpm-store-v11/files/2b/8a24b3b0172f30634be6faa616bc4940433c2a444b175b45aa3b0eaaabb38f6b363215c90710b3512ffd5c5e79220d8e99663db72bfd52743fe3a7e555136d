@@ -1,0 +1,18 @@
+/**
+ * The spacing ladder in px: every gap, margin and padding in a layout is one
+ * of these steps, and each step has a job (docs/layout.md#spacing). The token
+ * `--mu-space-<n>` is the step of n × 4px, and a Tailwind CSS class has the
+ * same n: `gap-4` and `var(--mu-space-4)` are both 16px.
+ */
+export declare const spacingSteps: readonly [4, 8, 12, 16, 20, 24, 32, 48, 64];
+/**
+ * The Tailwind CSS padding, margin and gap classes in `source` whose value is
+ * not a step of the spacing ladder, as written and in order, so a class used
+ * twice is listed twice: `["gap-1.5", "px-[10px]"]`.
+ *
+ * `source` is any text that holds class names: a component file, a
+ * stylesheet with `@apply`, a template. An app runs it over its source files
+ * in a test (docs/layout.md#spacing-in-an-app). Width, height and position
+ * classes are not spacing and are not checked.
+ */
+export declare function offLadderSpacing(source: string): string[];

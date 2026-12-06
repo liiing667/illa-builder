@@ -1,0 +1,11 @@
+import { RelativeTimeElement } from './relative-time-element.js';
+declare global {
+    interface Window {
+        RelativeTimeElement: typeof RelativeTimeElement;
+    }
+    interface HTMLElementTagNameMap {
+        'relative-time': RelativeTimeElement;
+    }
+}
+export default RelativeTimeElement;
+export * from './relative-time-element.js';

@@ -1,0 +1,3 @@
+'use client';
+import{Switch as t}from"@base-ui/react/switch";import{forwardRef as c}from"react";import{withClass as h}from"../../internal/class-name.js";import{useSize as p}from"../../internal/size.js";import{jsx as o}from"react/jsx-runtime";var n=c(function({size:e,className:s,...i},r){let m=p(e);return o(t.Root,{ref:r,...i,className:h(`mu-switch mu-s-${m} mu-focus`,s),children:o(t.Thumb,{className:"mu-switch-thumb"})})});export{n as Switch};
+//# sourceMappingURL=index.js.map

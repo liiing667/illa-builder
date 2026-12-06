@@ -1,0 +1,14 @@
+import type { KeyHandler } from './extension.js';
+/** WebKit can send the confirming key after compositionend with only keyCode 229. */
+export declare function isCompositionKey(event: KeyboardEvent): boolean;
+interface Binding {
+    readonly key: string;
+    readonly ctrl: boolean;
+    readonly alt: boolean;
+    readonly shift: boolean;
+    readonly meta: boolean;
+    readonly handler: KeyHandler;
+}
+export declare function parseKeyName(name: string, handler: KeyHandler, mac: boolean): Binding;
+export declare function matchesKey(binding: Binding, e: KeyboardEvent): boolean;
+export type { Binding };

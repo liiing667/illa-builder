@@ -1,0 +1,29 @@
+import type { Editor } from '../editor.js';
+import type { SyntaxView } from '../extension.js';
+/** What `sanitizeHtml` gets besides the tree. */
+export interface SanitizeHtmlContext {
+    readonly editor: Editor;
+    /**
+     * `'block'` for an HTML block, including a section with Markdown between
+     * its tags; `'inline'` for a run of inline HTML in a paragraph, heading,
+     * list item, quote or table cell.
+     */
+    readonly kind: 'inline' | 'block';
+}
+/** The tree to attach, or nothing to show the source instead. */
+export type SanitizedHtml = Node | null | undefined | void;
+/**
+ * Decides what of a piece of raw HTML reaches the page. Gets the HTML parsed
+ * into a `DocumentFragment` that is not in the page, so nothing in it has
+ * run or loaded yet, and returns the tree to attach: the fragment itself
+ * after removing what is not allowed, another node, or nothing to show the
+ * source instead. Text in the tree holds the editor's markers for the
+ * Markdown between the tags, which the editor renders itself and puts in
+ * place of the markers after the sanitizer has run; a sanitizer keeps text,
+ * so the markers survive. May return a promise, for a sanitizer loaded on
+ * demand: the HTML shows nothing until it settles, and a rejection shows
+ * the source.
+ */
+export type SanitizeHtml = (tree: DocumentFragment, ctx: SanitizeHtmlContext) => SanitizedHtml | PromiseLike<SanitizedHtml>;
+/** The `html` view: raw HTML parsed by the browser and passed through `sanitize`. */
+export declare function htmlView(sanitize: SanitizeHtml): SyntaxView;

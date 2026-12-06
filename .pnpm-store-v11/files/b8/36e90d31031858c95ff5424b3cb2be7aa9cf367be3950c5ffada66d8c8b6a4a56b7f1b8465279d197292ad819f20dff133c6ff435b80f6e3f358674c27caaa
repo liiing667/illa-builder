@@ -1,0 +1,264 @@
+const require_withOptions = require('../withOptions.cjs');
+const require_node_endpoint = require('../node_endpoint.cjs');
+const require_options = require('./options.cjs');
+const require_draining = require('./draining.cjs');
+const require_util = require('./util.cjs');
+const require_supervisor = require('./supervisor.cjs');
+
+//#region src/endpoint/tunnel/engine.ts
+/**
+* Counts forwarded invocations in flight and lets a graceful shutdown wait for
+* them to finish. Spans both actively-served and server-drained (detached)
+* sessions, since every dispatch increments and every stream close decrements
+* regardless of which session it belongs to.
+*/
+var InflightTracker = class {
+	count = 0;
+	notifyDrained;
+	get inFlight() {
+		return this.count;
+	}
+	started() {
+		this.count++;
+	}
+	ended() {
+		this.count = Math.max(0, this.count - 1);
+		if (this.count === 0 && this.notifyDrained !== void 0) {
+			const notify = this.notifyDrained;
+			this.notifyDrained = void 0;
+			notify();
+		}
+	}
+	/** Resolve true once nothing is in flight, or false after `graceMs`.
+	* Only one shutdown runs at a time, so a single waiter suffices. */
+	whenDrained(graceMs) {
+		return new Promise((resolve) => {
+			if (this.count === 0) {
+				resolve(true);
+				return;
+			}
+			const timer = setTimeout(() => {
+				this.notifyDrained = void 0;
+				resolve(false);
+			}, graceMs);
+			timer.unref();
+			this.notifyDrained = () => {
+				clearTimeout(timer);
+				resolve(true);
+			};
+		});
+	}
+};
+/**
+* The deployment URL to register, from the `proxy-url` trailer of the
+* handshake (`<proxy base>/<bare environment id>/<name>`), shared contract
+* with the CLI and the Cloud UI:
+*
+*   `<proxy base>:9080/<bare environment id>/<name>/http/in-process/9080/`
+*
+* The port is **always 9080** (the proxy), never the zone-specific port the
+* trailer may carry (9081–9083), so every replica and every reconnect prints
+* the same URL. The `/http/in-process/9080/` tail is a constant: an
+* in-process deployment is never dialed, the server routes by the name.
+*/
+function buildDeploymentUrl(proxyUrl) {
+	try {
+		const proxy = new URL(proxyUrl);
+		proxy.port = "9080";
+		return `${proxy.toString().replace(/\/+$/, "")}/http/in-process/9080/`;
+	} catch {
+		return `${proxyUrl.replace(/\/+$/, "")}/http/in-process/9080/`;
+	}
+}
+const signalShutdownRegistrations = /* @__PURE__ */ new Map();
+const signalShutdownHandlers = /* @__PURE__ */ new Map();
+let signalShutdownInProgress = false;
+async function runGracefulShutdownSignal(signal) {
+	if (signalShutdownInProgress) return;
+	signalShutdownInProgress = true;
+	const registrations = [...signalShutdownRegistrations.get(signal) ?? []];
+	await Promise.allSettled(registrations.map((entry) => entry.shutdown(signal)));
+	try {
+		process.exit(0);
+	} finally {
+		signalShutdownInProgress = false;
+	}
+}
+function registerGracefulShutdownSignals(signals, participant) {
+	const unregisters = signals.map((signal) => {
+		let registrations = signalShutdownRegistrations.get(signal);
+		if (registrations === void 0) {
+			registrations = /* @__PURE__ */ new Set();
+			signalShutdownRegistrations.set(signal, registrations);
+		}
+		registrations.add(participant);
+		if (!signalShutdownHandlers.has(signal)) {
+			const handler = () => void runGracefulShutdownSignal(signal);
+			signalShutdownHandlers.set(signal, handler);
+			process.once(signal, handler);
+		}
+		return () => {
+			const current = signalShutdownRegistrations.get(signal);
+			if (current === void 0) return;
+			current.delete(participant);
+			if (current.size > 0) return;
+			const handler = signalShutdownHandlers.get(signal);
+			if (handler !== void 0) process.removeListener(signal, handler);
+			signalShutdownHandlers.delete(signal);
+			signalShutdownRegistrations.delete(signal);
+		};
+	});
+	return () => {
+		for (const unregister of unregisters) unregister();
+	};
+}
+/**
+* Connect this deployment to Restate Cloud and serve `services` over the
+* connection. Returns immediately; connection management runs in the
+* background until `close()`/`shutdown()` (or the `signal`) stops it; `ready`
+* settles with the first handshake.
+*
+* The engine entry point behind `connect()`; the identity arrives resolved
+* and `connect()` projects the handle onto its public shape.
+*/
+function startEngine(options) {
+	const resolvedOptions = require_options.resolveOptions(options);
+	const sdkHandler = require_withOptions.withOptions(new require_node_endpoint.NodeEndpoint(), {
+		services: options.services,
+		identityKeys: resolvedOptions.identityKeys,
+		defaultServiceOptions: options.defaultServiceOptions,
+		logger: options.logger,
+		journalValueCodecProvider: options.journalValueCodecProvider
+	}).handler({ bidirectional: resolvedOptions.bidirectional });
+	const log = resolvedOptions.logger;
+	const logWithWorker = (message, level) => log(`${message} (worker_id=${resolvedOptions.tunnelWorkerId})`, level);
+	const opts = resolvedOptions;
+	const activeSockets = /* @__PURE__ */ new Set();
+	const activeConnections = /* @__PURE__ */ new Set();
+	const draining = new require_draining.DrainingRegistry();
+	const inflight = new InflightTracker();
+	const output = {
+		connectionCount: 0,
+		lastInfo: void 0,
+		fatalError: void 0
+	};
+	const ready = new require_util.Deferred();
+	ready.promise.catch(() => {});
+	let state;
+	const signalUnregisters = [];
+	const supervisor = new require_supervisor.Supervisor(opts, {
+		opts,
+		sdkHandler,
+		draining,
+		activeSockets,
+		activeConnections,
+		onEstablished: (info, identity) => {
+			if (state.kind === "closed") return;
+			const firstConnection = output.connectionCount === 0;
+			output.connectionCount++;
+			output.lastInfo = info;
+			if (firstConnection) log(`tunnel: service ready (name=${info.tunnelName}, proxy=${info.proxyUrl}, tunnel=${info.tunnelUrl}, worker_id=${identity.workerId}, connection_id=${identity.connectionId}, target=${identity.target})`, "debug");
+			else log(`tunnel: additional connection ready (connections=${output.connectionCount}, name=${info.tunnelName}, worker_id=${identity.workerId}, connection_id=${identity.connectionId}, target=${identity.target})`);
+			ready.resolve();
+		},
+		isShuttingDown: () => state.kind === "draining",
+		inflightStarted: () => inflight.started(),
+		inflightEnded: () => inflight.ended()
+	}, {
+		onFatal: (err) => {
+			output.fatalError = err;
+			ready.reject(err);
+			options.onFatal?.(err);
+		},
+		hasOtherConnections: () => activeConnections.size > 0
+	}, logWithWorker);
+	state = {
+		kind: "running",
+		active: {
+			supervisor,
+			keepAlive: setInterval(() => {}, 2147483647)
+		}
+	};
+	/** Abrupt teardown; idempotent. Destructures the live machinery from the
+	* state, so it can only run while running/draining. */
+	const teardown = () => {
+		if (state.kind === "closed") return;
+		const { supervisor: supervisor$1, keepAlive } = state.active;
+		state = { kind: "closed" };
+		for (const unregister of signalUnregisters) unregister();
+		signalUnregisters.length = 0;
+		supervisor$1.abortAll();
+		for (const socket of activeSockets) socket.destroy();
+		activeSockets.clear();
+		draining.destroyAll();
+		clearInterval(keepAlive);
+	};
+	const done = supervisor.done.then(() => {
+		teardown();
+		ready.reject(output.fatalError ?? /* @__PURE__ */ new Error("tunnel: closed before the first handshake"));
+	});
+	const drainGracefully = async (active, graceMs) => {
+		const { supervisor: supervisor$1 } = active;
+		supervisor$1.stopResolving();
+		for (const c of [...activeConnections]) c.beginClientDrain();
+		logWithWorker(`tunnel: graceful shutdown — refusing new invocations, draining ${inflight.inFlight} in-flight`, "info");
+		const drained = await inflight.whenDrained(graceMs);
+		await Promise.all([...activeConnections].map((c) => c.finishClientDrain({ force: !drained })));
+		teardown();
+		await done;
+	};
+	const close = async () => {
+		teardown();
+		await done;
+	};
+	const shutdown = ({ graceMs } = {}) => {
+		if (state.kind === "draining") return state.completed;
+		if (state.kind === "closed") return done;
+		const { active } = state;
+		const completed = drainGracefully(active, graceMs ?? resolvedOptions.drainGraceMs);
+		state = {
+			kind: "draining",
+			active,
+			completed
+		};
+		return completed;
+	};
+	if (resolvedOptions.gracefulShutdown !== void 0) {
+		const { signals, graceMs } = resolvedOptions.gracefulShutdown;
+		signalUnregisters.push(registerGracefulShutdownSignals(signals, { async shutdown(signal) {
+			logWithWorker(`tunnel: received ${signal} — shutting down gracefully`, "info");
+			await shutdown({ graceMs });
+		} }));
+	}
+	if (options.signal?.aborted) close();
+	else options.signal?.addEventListener("abort", () => void close(), { once: true });
+	return {
+		close,
+		shutdown,
+		get connectionCount() {
+			return output.connectionCount;
+		},
+		name: resolvedOptions.name,
+		get tunnelName() {
+			return output.lastInfo?.tunnelName;
+		},
+		get proxyUrl() {
+			return output.lastInfo?.proxyUrl;
+		},
+		get tunnelUrl() {
+			return output.lastInfo?.tunnelUrl;
+		},
+		get deploymentUrl() {
+			const lastInfo = output.lastInfo;
+			if (lastInfo === void 0) return void 0;
+			return buildDeploymentUrl(lastInfo.proxyUrl);
+		},
+		get error() {
+			return output.fatalError;
+		},
+		ready: ready.promise
+	};
+}
+
+//#endregion
+exports.startEngine = startEngine;

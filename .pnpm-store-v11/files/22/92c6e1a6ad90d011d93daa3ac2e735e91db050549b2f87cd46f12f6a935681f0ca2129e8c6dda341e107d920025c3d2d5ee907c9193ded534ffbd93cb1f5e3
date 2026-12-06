@@ -1,0 +1,7 @@
+import { type ReactElement } from 'react';
+import * as Tooltip from '../components/tooltip/index.js';
+export declare function IconTooltip({ label, container, children }: {
+    label: string;
+    container?: Tooltip.PopupProps['container'];
+    children: ReactElement;
+}): import("react/jsx-runtime").JSX.Element;

@@ -1,0 +1,3 @@
+'use client';
+function o({variant:p="panel"}={}){return{popup:`mu-popover-popup${p==="list"?" mu-popover-list":""} mu-popup mu-popup-motion mu-base mu-s-md`,title:"mu-popover-title mu-label",description:"mu-popover-description mu-caption"}}export{o as popoverClasses};
+//# sourceMappingURL=classes.js.map

@@ -1,0 +1,24 @@
+import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip';
+import { type ReactNode } from 'react';
+export type ProviderProps = BaseTooltip.Provider.Props;
+/** Shares the hover delay between tooltips, so moving from one trigger to the next opens at once. */
+export declare const Provider: import("react").FC<import("@base-ui/react").TooltipProviderProps>;
+export type RootProps = BaseTooltip.Root.Props;
+/** Groups a trigger and its tooltip. */
+export declare const Root: <Payload>(props: BaseTooltip.Root.Props<Payload>) => React.JSX.Element;
+export interface TriggerProps extends BaseTooltip.Trigger.Props {
+    /** Hover time before the tooltip opens, in ms. Default 400. */
+    delay?: number;
+}
+/** The control the tooltip names. Usually `render={<Button icon={...} aria-label="..." />}`. */
+export declare const Trigger: import("react").ForwardRefExoticComponent<Omit<TriggerProps, "ref"> & import("react").RefAttributes<HTMLButtonElement>>;
+type PositionerProps = Pick<BaseTooltip.Positioner.Props, 'side' | 'align' | 'collisionAvoidance' | 'collisionBoundary' | 'sticky' | 'anchor' | 'positionMethod' | 'disableAnchorTracking'>;
+export interface PopupProps extends BaseTooltip.Popup.Props, PositionerProps {
+    /** A keyboard shortcut shown after the label, such as "⌘ K". */
+    shortcut?: ReactNode;
+    /** Where the tooltip is portaled to. Default `document.body`. */
+    container?: BaseTooltip.Portal.Props['container'];
+}
+/** The label: two or three words, the same text as the trigger's `aria-label`. */
+export declare const Popup: import("react").ForwardRefExoticComponent<Omit<PopupProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;
+export {};

@@ -1,0 +1,77 @@
+import { type Decoration, type Decorator } from './decorations.js';
+import type { Extension } from './extension.js';
+import type { CodeBlock, Inline } from './model.js';
+import { type Markup, type MarkupKind } from './markdown/markup.js';
+import type { MarkdownOptions } from './markdown/options.js';
+/** Up to this many characters, the decorations are computed on every keystroke; above, a keystroke shows the last ones moved through its edit, and the exact ones follow. */
+export declare const SYNC_LIMIT = 20000;
+/** What makes up the decorations of source mode's block. */
+export interface SourceDecorationConfig {
+    /** The built-in highlighting (`sourceHighlighting`). */
+    readonly highlight: boolean;
+    /** The theme's class per kind of markup. */
+    readonly classes?: Readonly<Partial<Record<MarkupKind, string>>>;
+    /** The extensions' decorators, run over the text split at its syntax. */
+    readonly decorators: readonly Decorator[];
+    /** The extensions' code decorators, run over the code of each fence. */
+    readonly codeDecorators: readonly NonNullable<Extension['codeDecorations']>[];
+}
+/**
+ * The decorations of source mode's block: the Markdown's own highlighting,
+ * then the decorators over the text split at its syntax, and the code
+ * decorators over each code block in it, their offsets moved and clipped to
+ * the code.
+ */
+export declare function sourceDecorations(block: CodeBlock, text: string, markup: Markup, config: SourceDecorationConfig): Decoration[];
+/**
+ * Source mode's decorations for one editor, computed once per text.
+ * Computing them parses the whole text and runs every decorator over it,
+ * about a quarter of a frame per 100 KB, so in a long text a keystroke gets
+ * the previous decorations moved through its edit (right where nothing
+ * changed; the edited range follows) and the exact ones are computed once
+ * typing pauses, when `onReady` has the block rendered again if they differ.
+ */
+export declare class SourceHighlighter {
+    private readonly options;
+    private readonly config;
+    private readonly onReady;
+    private last;
+    private markupFor;
+    private spansFor;
+    private pending;
+    constructor(options: MarkdownOptions | undefined, config: () => SourceDecorationConfig, onReady: () => void);
+    /** The markup of the text, read once per text: the decorations and autocomplete share it. */
+    markup(text: string): Markup;
+    /**
+     * The text as spans split at its syntax (`sourceInline`), for the
+     * suggestion controller, once per text. In a long text being typed in, the
+     * last markup read is moved through the edit, as the decorations are, so
+     * the popup's check costs no parse on a keystroke.
+     */
+    spans(text: string): Inline;
+    decorations(block: CodeBlock): Decoration[];
+    /** Forgets the decorations, for when what they depend on changed (`redecorate`). */
+    reset(): void;
+    destroy(): void;
+    private read;
+    private schedule;
+}
+/**
+ * Ranges over `before` moved through the one edit that made `after`: ranges
+ * before the edit stay, ranges after it move by the edit's length change, a
+ * range around it grows or shrinks with it, and ranges inside it go. Null
+ * when the edit is too large for that to be worth it.
+ */
+export declare function shiftRanges<T extends {
+    readonly from: number;
+    readonly to: number;
+}>(ranges: readonly T[], before: string, after: string): T[] | null;
+/** The highlighting decorations: the built-in class per kind, and the theme's class for it. */
+export declare function highlightDecorations(markup: Markup, classes?: Readonly<Partial<Record<MarkupKind, string>>>): Decoration[];
+/**
+ * The source text as spans split at its syntax: markup, code, URLs, raw
+ * HTML, tokens and escapes are spans a decorator skips (`isExcluded`), and
+ * the prose between them plain spans, so `tags()` and `mentions()` see the
+ * same runs as in rich mode.
+ */
+export declare function sourceInline(text: string, markup: Markup): Inline;

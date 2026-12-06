@@ -1,0 +1,6 @@
+import type { Extension } from '../extension.js';
+export interface FootnotesOptions {
+    /** Render references and definitions instead of showing their source. Default true. */
+    readonly render?: boolean;
+}
+export declare function footnotes(options?: FootnotesOptions): Extension;

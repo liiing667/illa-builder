@@ -1,0 +1,54 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.BaseExtractor = void 0;
+const dom_1 = require("../utils/dom");
+class BaseExtractor {
+    constructor(document, url, schemaOrgData, options) {
+        this.document = document;
+        this.url = url;
+        this.schemaOrgData = schemaOrgData;
+        this.options = options || {};
+    }
+    get fetch() {
+        const fn = this.options.fetch || globalThis.fetch;
+        return fn.bind(globalThis);
+    }
+    /**
+     * Change Defuddle's copy of the page before the standard pipeline reads a
+     * returned contentSelector. Do DOM changes here, never on this.document,
+     * which can be the live page the user sees.
+     */
+    prepareDocument(doc) { }
+    /** Append rendered HTML to the copy, inside a wrapper a contentSelector can find. */
+    appendWrapper(doc, attr, html) {
+        if (!html || !doc.body)
+            return;
+        const wrapper = doc.createElement('div');
+        wrapper.setAttribute(attr, '');
+        wrapper.appendChild((0, dom_1.parseHTML)(doc, html));
+        doc.body.appendChild(wrapper);
+    }
+    /**
+     * Generate a title from the post description text, falling back to
+     * "Post by {author}" if the description is empty.
+     */
+    postTitle(author, site) {
+        return `Post by ${author} on ${site}`;
+    }
+    canExtractAsync() {
+        return false;
+    }
+    /**
+     * When true, parseAsync() will prefer extractAsync() over extract(),
+     * even if sync extraction produces content. Use this when the async
+     * path provides strictly better results (e.g. YouTube transcripts).
+     */
+    prefersAsync() {
+        return false;
+    }
+    async extractAsync() {
+        return this.extract();
+    }
+}
+exports.BaseExtractor = BaseExtractor;
+//# sourceMappingURL=_base.js.map

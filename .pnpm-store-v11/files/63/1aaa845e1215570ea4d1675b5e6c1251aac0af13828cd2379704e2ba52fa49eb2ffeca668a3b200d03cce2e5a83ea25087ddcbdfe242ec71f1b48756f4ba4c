@@ -1,0 +1,94 @@
+//#region src/env.ts
+const INGRESS_KEY_ENV = "RESTATE_INGRESS_KEY";
+/** Where to get an ingress key (Development → Configure Client), linked in every error. */
+const INGRESS_KEY_URL = "https://cloud.restate.dev/to/developers/integration#configure-client";
+const CLOUD_KEY_PREFIX = "rstcloudv1_";
+const BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+/** The parameters an ingress key carries; anything else is ignored with a warning. */
+const KNOWN_KEY_PARAMS = [
+	"envid",
+	"apikey",
+	"region"
+];
+/** The ingress URL and bearer an ingress key stands for; see the header comment. */
+function ingressFromKey(value, what = INGRESS_KEY_ENV) {
+	const fail = (reason) => {
+		throw new Error(`${what} is not a Restate Cloud key (${reason}); expected ${CLOUD_KEY_PREFIX}<base58> — copy it again from ${INGRESS_KEY_URL}`);
+	};
+	const corrupted = () => fail("it is truncated or corrupted");
+	const trimmed = value.trim();
+	if (!trimmed.startsWith(CLOUD_KEY_PREFIX)) return fail(`it does not start with ${CLOUD_KEY_PREFIX}`);
+	const encoded = trimmed.slice(11);
+	if (encoded === "") return corrupted();
+	let query;
+	try {
+		query = new TextDecoder("utf-8", { fatal: true }).decode(base58Decode(encoded));
+	} catch {
+		return corrupted();
+	}
+	if (!/^[\x21-\x7e]+$/.test(query)) return corrupted();
+	const params = /* @__PURE__ */ new Map();
+	const unknown = [];
+	for (const [name, param] of new URLSearchParams(query).entries()) {
+		if (name === "") return corrupted();
+		if (!KNOWN_KEY_PARAMS.includes(name)) unknown.push(name);
+		else if (params.has(name)) return fail("it is malformed");
+		else params.set(name, param);
+	}
+	if (unknown.length > 0) console.warn(`clients.connect(): ${what} carries data this version does not understand (${unknown.map((name) => JSON.stringify(name)).join(", ")}); ignoring it — a newer version may need it`);
+	const environmentId = params.get("envid");
+	const match = environmentId === void 0 ? null : /^env_([A-Za-z0-9_-]+)$/.exec(environmentId);
+	if (match === null) return fail("it is incomplete or malformed");
+	const region = params.get("region")?.toLowerCase();
+	if (region === void 0 || !/^[a-z0-9-]+(\.[a-z0-9-]+)*$/.test(region)) return fail("it is incomplete or malformed");
+	const token = params.get("apikey");
+	if (token === void 0 || token === "") throw new Error(`${what} carries no API key; copy it again from ${INGRESS_KEY_URL}`);
+	if (!/^[\x21-\x7e]+$/.test(token)) return fail("the API key contains characters that cannot travel in an HTTP header");
+	return {
+		url: `https://${match[1].toLowerCase()}.env.${region}:8080`,
+		token
+	};
+}
+/** Decode base58 (Bitcoin alphabet); throws on a character outside it. */
+function base58Decode(text) {
+	const digits = [];
+	for (const char of text) {
+		let carry = BASE58_ALPHABET.indexOf(char);
+		if (carry < 0) throw new Error(`not base58: ${JSON.stringify(char)}`);
+		for (let i = 0; i < digits.length; i++) {
+			carry += digits[i] * 58;
+			digits[i] = carry & 255;
+			carry >>= 8;
+		}
+		while (carry > 0) {
+			digits.push(carry & 255);
+			carry >>= 8;
+		}
+	}
+	let zeros = 0;
+	while (zeros < text.length && text[zeros] === "1") zeros++;
+	const out = new Uint8Array(zeros + digits.length);
+	for (let i = 0; i < digits.length; i++) out[zeros + i] = digits[digits.length - 1 - i];
+	return out;
+}
+/** Resolve the connection options: the `url` (and bearer) from `RESTATE_INGRESS_KEY` when not given. */
+function resolveConnectionOpts(opts) {
+	if (opts.url !== void 0 && opts.url !== "") return {
+		...opts,
+		url: opts.url
+	};
+	const value = process.env[INGRESS_KEY_ENV];
+	if (value === void 0 || value === "") throw new Error(`clients.connect(): url is required — pass { url } (e.g. "http://localhost:8080") or set ${INGRESS_KEY_ENV} (create one at ${INGRESS_KEY_URL})`);
+	const { url, token } = ingressFromKey(value);
+	const headers = { ...opts.headers ?? {} };
+	if (!Object.keys(headers).some((name) => name.toLowerCase() === "authorization")) headers["Authorization"] = `Bearer ${token}`;
+	return {
+		...opts,
+		url,
+		headers
+	};
+}
+
+//#endregion
+export { resolveConnectionOpts };
+//# sourceMappingURL=env.js.map

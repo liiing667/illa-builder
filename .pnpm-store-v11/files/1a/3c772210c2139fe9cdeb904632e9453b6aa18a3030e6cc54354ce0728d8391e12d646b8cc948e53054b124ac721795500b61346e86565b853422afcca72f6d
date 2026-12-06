@@ -1,0 +1,57 @@
+# Memos UI (@usememos/ui)
+
+> Memos UI is one calm, dense and flat system for every product we build: memos (the app), the website, the web clipper and whatever comes next. Quiet neutrals, a warm Light canvas and ink emphasis keep attention on people's content. Hierarchy comes from type, spacing and fills. Components reuse a few shared state treatments; pointer events do not add decorative motion or effects.
+
+React components on Base UI, CSS tokens and foundation styles. Load `@usememos/ui/tokens.css`, then `@usememos/ui/styles.css`; set `data-theme` to `light` or `dark` on the root element. Components are compound parts named after Base UI's anatomy (`Menu.Root`, `Menu.Trigger`, `Menu.Popup`, `Menu.Item`); icons are Lucide elements. Every docs page is in llms-full.txt next to this file.
+
+## Docs
+
+- [Design reference: Linear](https://github.com/usememos/ui/blob/main/docs/design-reference.md): Official source evidence and how we apply it to Memos UI
+- [Principles and voice](https://github.com/usememos/ui/blob/main/docs/principles.md): The taste in six rules, and how interface text is written
+- [Keeping the system consistent](https://github.com/usememos/ui/blob/main/docs/consistency.md): Rule ownership, app styling boundaries and the documentation-to-verification loop
+- [Component verification](https://github.com/usememos/ui/blob/main/docs/testing.md): Prop coverage, component fixtures, browser checks and screenshot maintenance
+- [Color](https://github.com/usememos/ui/blob/main/docs/color.md): Color roles, every color token in Light and Dark, and how themes are chosen
+- [Surfaces and boundaries](https://github.com/usememos/ui/blob/main/docs/depth.md): Flat controls, menu layers, borders and focus without outlines
+- [Typography](https://github.com/usememos/ui/blob/main/docs/typography.md): The system font, the type scale and text rules
+- [Size, spacing and layout](https://github.com/usememos/ui/blob/main/docs/layout.md): Control sizes, the 4px scale, radius, layout widths, breakpoints and layers
+- [Motion](https://github.com/usememos/ui/blob/main/docs/motion.md): Immediate feedback, minimal opening and closing, and reduced motion
+- [States](https://github.com/usememos/ui/blob/main/docs/states.md): Hover, pressed, loading, disabled, invalid and focus
+- [Icons](https://github.com/usememos/ui/blob/main/docs/icons.md): Lucide, sizes, the fixed stroke and accessibility
+- [Components](https://github.com/usememos/ui/blob/main/docs/components/README.md): The components, what was left out, and one page per component
+- [Using the components](https://github.com/usememos/ui/blob/main/docs/usage.md): Which component to pick (overlays, controls, feedback), recipes for combining them, size, emphasis, an accessibility checklist, common mistakes and a map from other UI kits
+- [Patterns](https://github.com/usememos/ui/blob/main/docs/patterns.md): Page, form, entry, confirmation, loading, empty state and mobile
+- [Building on it](https://github.com/usememos/ui/blob/main/docs/building.md): Base UI, loading the CSS, scoping inside a host page, theme selection and API conventions
+- [Building your own component](https://github.com/usememos/ui/blob/main/docs/custom-components.md): How an app builds a part the package doesn't ship: Base UI, class functions, public classes, row variables and Tailwind CSS
+
+## Components
+
+- [Button](https://github.com/usememos/ui/blob/main/docs/components/button.md): Starts an action.
+- [Toggle](https://github.com/usememos/ui/blob/main/docs/components/toggle.md): Turns one option on or off and stays pressed while on.
+- [ToggleGroup](https://github.com/usememos/ui/blob/main/docs/components/toggle-group.md): A row of related Toggles that changes values or tool states. Without `multiple`, it chooses one layout or filter; with `multiple`, it groups independent on/off tools. Use Tabs when each choice activates a corresponding content panel.
+- [Menu](https://github.com/usememos/ui/blob/main/docs/components/menu.md): Lists actions for one thing, opened from a trigger.
+- [Link](https://github.com/usememos/ui/blob/main/docs/components/link.md): Goes somewhere.
+- [Field and Fieldset](https://github.com/usememos/ui/blob/main/docs/components/field.md): Field gives one control its label, description and error, wired for screen readers. Fieldset groups checkboxes, radios or switches under one legend.
+- [Input](https://github.com/usememos/ui/blob/main/docs/components/input.md): Takes one line of text.
+- [Textarea](https://github.com/usememos/ui/blob/main/docs/components/textarea.md): Takes a few lines of plain text.
+- [Select](https://github.com/usememos/ui/blob/main/docs/components/select.md): Picks one value from a short list.
+- [Combobox](https://github.com/usememos/ui/blob/main/docs/components/combobox.md): Picks one value from a long list by typing to filter it.
+- [Checkbox](https://github.com/usememos/ui/blob/main/docs/components/checkbox.md): Includes or excludes one item, saved with a form.
+- [Switch](https://github.com/usememos/ui/blob/main/docs/components/switch.md): Turns a setting on or off at once.
+- [RadioGroup](https://github.com/usememos/ui/blob/main/docs/components/radio-group.md): Picks exactly one option from a short list that is always visible.
+- [Tabs](https://github.com/usememos/ui/blob/main/docs/components/tabs.md): Switches between content panels on the same page. Use ToggleGroup to change a layout, filter or tool state, and Link to navigate to another page.
+- [Collapsible](https://github.com/usememos/ui/blob/main/docs/components/collapsible.md): Hides content behind one trigger until people ask for it.
+- [Dialog](https://github.com/usememos/ui/blob/main/docs/components/dialog.md): Dialog asks for a short form or a decision on top of the page. AlertDialog asks to confirm an action and closes only through its buttons.
+- [Drawer](https://github.com/usememos/ui/blob/main/docs/components/drawer.md): A panel that slides in from one edge of the screen over a dimmed backdrop, such as a navigation sidebar on a phone or the details of one item.
+- [Popover](https://github.com/usememos/ui/blob/main/docs/components/popover.md): A small floating panel of controls next to its trigger, such as a share panel or a link editor.
+- [Tooltip](https://github.com/usememos/ui/blob/main/docs/components/tooltip.md): Names an icon-only control and shows its shortcut.
+- [Toast](https://github.com/usememos/ui/blob/main/docs/components/toast.md): Confirms that something happened, or that it failed, without blocking the page.
+- [Badge](https://github.com/usememos/ui/blob/main/docs/components/badge.md): Labels a thing with a tag or a status.
+- [Separator](https://github.com/usememos/ui/blob/main/docs/components/separator.md): A line between groups of content, horizontal or vertical.
+- [Spinner](https://github.com/usememos/ui/blob/main/docs/components/spinner.md): Shows that something short is in progress.
+- [Skeleton](https://github.com/usememos/ui/blob/main/docs/components/skeleton.md): Holds the place of content that is still loading.
+- [Table](https://github.com/usememos/ui/blob/main/docs/components/table.md): Lists things with the same attributes, such as tokens, users or webhooks.
+- [List](https://github.com/usememos/ui/blob/main/docs/components/list.md): A boxed list of rows: settings, or records such as webhooks, sessions or linked accounts.
+
+## Optional
+
+- [llms-full.txt](llms-full.txt): every page above in one file

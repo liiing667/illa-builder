@@ -1,0 +1,3 @@
+'use client';
+function t(){let e="mu-menu-item mu-s-sm mu-caption";return{popup:"mu-menu-popup mu-popup mu-popup-motion mu-base mu-s-sm",item:e,dangerItem:`${e} mu-menu-item-danger`,icon:"mu-option-icon",label:"mu-menu-label",text:"mu-menu-text",description:"mu-menu-description mu-caption",shortcut:"mu-menu-shortcut",separator:"mu-menu-separator",groupLabel:"mu-menu-group-label mu-label-sm"}}export{t as menuClasses};
+//# sourceMappingURL=classes.js.map

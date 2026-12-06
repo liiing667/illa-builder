@@ -1,0 +1,3 @@
+'use client';
+var p=[4,8,12,16,20,24,32,48,64],a=new Set([0,1,2,...p]),d=/(?<![\w-])-?(?:[pm](?:[xytrblse]|b[se])?|gap(?:-[xy])?|space-[xy])-(?:(\d+(?:\.\d+)?)|\[(\d*\.?\d+)(px|rem)\])(?![\w./-])/g;function i(e){let n=[];for(let[t,s,o,r]of e.matchAll(d)){let c=s!==void 0?Number(s)*4:Number(o)*(r==="rem"?16:1);a.has(c)||n.push(t)}return n}export{i as offLadderSpacing,p as spacingSteps};
+//# sourceMappingURL=spacing.js.map

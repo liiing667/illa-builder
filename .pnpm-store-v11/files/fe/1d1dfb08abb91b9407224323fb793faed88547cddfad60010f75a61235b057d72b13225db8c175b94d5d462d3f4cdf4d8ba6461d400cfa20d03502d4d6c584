@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../../src/components/switch/index.tsx"],
+  "sourcesContent": ["import { Switch as BaseSwitch } from '@base-ui/react/switch';\nimport { forwardRef } from 'react';\nimport { withClass } from '../../internal/class-name';\nimport { useSize } from '../../internal/size';\nimport type { Size } from '../../types';\n\nexport interface SwitchProps extends BaseSwitch.Root.Props {\n  /** 18, 20 or 22px tall. */\n  size?: Size;\n}\n\n/**\n * Turns a setting on or off at once. Name it with a `Field.Label` around it,\n * or `aria-label`.\n */\nexport const Switch = forwardRef<HTMLElement, SwitchProps>(function Switch({ size, className, ...props }, ref) {\n  const resolved = useSize(size);\n  return (\n    <BaseSwitch.Root ref={ref} {...props} className={withClass(`mu-switch mu-s-${resolved} mu-focus`, className)}>\n      <BaseSwitch.Thumb className=\"mu-switch-thumb\" />\n    </BaseSwitch.Root>\n  );\n});\n"],
+  "mappings": ";AAAA,OAAS,UAAUA,MAAkB,wBACrC,OAAS,cAAAC,MAAkB,QAC3B,OAAS,aAAAC,MAAiB,+BAC1B,OAAS,WAAAC,MAAe,yBAgBlB,cAAAC,MAAA,oBAJC,IAAMC,EAASJ,EAAqC,SAAgB,CAAE,KAAAK,EAAM,UAAAC,EAAW,GAAGC,CAAM,EAAGC,EAAK,CAC7G,IAAMC,EAAWP,EAAQG,CAAI,EAC7B,OACEF,EAACJ,EAAW,KAAX,CAAgB,IAAKS,EAAM,GAAGD,EAAO,UAAWN,EAAU,kBAAkBQ,CAAQ,YAAaH,CAAS,EACzG,SAAAH,EAACJ,EAAW,MAAX,CAAiB,UAAU,kBAAkB,EAChD,CAEJ,CAAC",
+  "names": ["BaseSwitch", "forwardRef", "withClass", "useSize", "jsx", "Switch", "size", "className", "props", "ref", "resolved"]
+}

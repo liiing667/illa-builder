@@ -1,0 +1,58 @@
+const require_rolldown_runtime = require('./_virtual/rolldown_runtime.cjs');
+const require_errors = require('./types/errors.cjs');
+const require_components = require('./endpoint/components.cjs');
+
+//#region src/internal.ts
+var internal_exports = /* @__PURE__ */ require_rolldown_runtime.__export({
+	asInternal: () => asInternal,
+	explicitRecovery: () => explicitRecovery,
+	isSuspendedError: () => require_errors.isSuspendedError
+});
+/**
+* Run the handlers with explicit recovery: a retried or resumed invocation doesn't replay the journal of its earlier attempts,
+* but runs the handler again from the start, executing every context operation anew, e.g. reading the current state.
+*
+* The handler takes care of recovering from the effects of the earlier attempts, which might repeat (at least once):
+* * Each attempt's calls and sends are new requests. To reach the invocation an earlier attempt started, give it an idempotency key that is the same on every attempt, such as one made from `ctx.request().id`.
+* * `ctx.run` executes its action again on every attempt.
+* * Awakeables are not supported.
+*
+* Spread the returned options into the service or handler options. Handler options take precedence over service options.
+*
+* @example
+* ```ts
+* const counter = restate.object({
+*   name: "counter",
+*   handlers: { ... },
+*   options: { ...restate.internal.explicitRecovery() },
+* });
+* ```
+*
+* @experimental
+*/
+function explicitRecovery() {
+	return { [require_components.EXPLICIT_RECOVERY]: true };
+}
+/**
+* Downcast the given context to {@link ContextInternal}, to access the internal APIs.
+*
+* Works with every context type passed to handlers, e.g. `Context`, `ObjectContext`, `ObjectSharedContext`, `WorkflowContext`.
+*
+* @example
+* ```ts
+* const ctxInternal = restate.internal.asInternal(ctx);
+* ```
+*
+* @experimental
+*/
+function asInternal(ctx) {
+	return ctx;
+}
+
+//#endregion
+Object.defineProperty(exports, 'internal_exports', {
+  enumerable: true,
+  get: function () {
+    return internal_exports;
+  }
+});

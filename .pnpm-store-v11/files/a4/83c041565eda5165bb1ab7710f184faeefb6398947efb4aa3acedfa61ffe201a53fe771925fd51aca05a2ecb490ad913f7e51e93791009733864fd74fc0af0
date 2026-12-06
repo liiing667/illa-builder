@@ -1,0 +1,6 @@
+import type { Root } from './ast.js';
+import { type MarkdownOptions } from './options.js';
+/** Parses Markdown source into a syntax tree. */
+export declare function parseAst(src: string, options?: MarkdownOptions): Root;
+/** True when `text` at the start of a line would start an HTML block that can interrupt a paragraph (types 1 to 6). */
+export declare function interruptsParagraph(text: string): boolean;

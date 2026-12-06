@@ -1,0 +1,2 @@
+/** The replacement text for a named entity (without "&" and ";"), or undefined. */
+export declare function lookupEntity(name: string): string | undefined;

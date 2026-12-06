@@ -1,0 +1,35 @@
+import type { SuggestionMatcher } from '../extensions/suggestion.js';
+import type { TagScanner } from '../extensions/tags.js';
+import type { Inline } from '../model.js';
+export interface DefaultMatcherOptions {
+    readonly allowSpaces?: boolean;
+    readonly allowAnywhere?: boolean;
+    readonly maxLength?: number;
+}
+/**
+ * The matcher of a suggestion without `match`: the nearest trigger before
+ * the caret, at the start of a line or after whitespace (any character with
+ * `allowAnywhere`), followed by a query with no whitespace (single spaces
+ * with `allowSpaces`). The token ends at the next whitespace after the
+ * caret, or at the caret with `allowSpaces`.
+ */
+export declare function defaultMatcher({ allowSpaces, allowAnywhere, maxLength }?: DefaultMatcherOptions): SuggestionMatcher;
+export interface MatchTokenOptions {
+    /** A character the scanner accepts inside a token, inserted at the caret while scanning. Default "a". */
+    readonly probe?: string;
+    /** Longest query. Default 30. */
+    readonly maxLength?: number;
+}
+/**
+ * Builds a matcher from a scanner, the same kind of function `tags({ scan })`
+ * takes, so the popup opens exactly where the text is highlighted. A probe
+ * character is inserted at the caret before scanning, so the scanner sees a
+ * token the user is still typing (`#` alone, or `#work/`) as a whole one.
+ * The scanner sees other triggers of the same length written as the first
+ * one, so a scanner for `#` also finds tokens typed with `＃`.
+ */
+export declare function matchToken(scan: TagScanner, { probe, maxLength }?: MatchTokenOptions): SuggestionMatcher;
+/** The longest trigger at `i` that ends at or before `limit`. */
+export declare function longestAt(text: string, i: number, triggers: readonly string[], limit?: number): string | null;
+/** True when the character at `offset` is in inline code, a link, an image, raw HTML or a token. */
+export declare function excludedAt(content: Inline, offset: number): boolean;

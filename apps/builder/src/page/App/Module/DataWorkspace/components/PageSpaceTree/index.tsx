@@ -1,9 +1,17 @@
 import IconHotSpot from "@illa-public/icon-hot-spot"
 import { ILLA_MIXPANEL_EVENT_TYPE } from "@illa-public/mixpanel-utils"
-import { FC, MouseEvent, useCallback } from "react"
+import {
+  FC,
+  MouseEvent,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react"
 import { useTranslation } from "react-i18next"
 import { useDispatch, useSelector } from "react-redux"
-import { PlusIcon } from "@illa-design/react"
+import { Button, DeleteIcon, PlusIcon } from "@illa-design/react"
 import { PanelBar } from "@/components/PanelBar"
 import { getPageDisplayNameMapViewDisplayName } from "@/redux/currentApp/components/componentsSelector"
 import { componentsActions } from "@/redux/currentApp/components/componentsSlice"
@@ -12,8 +20,13 @@ import { getRootNodeExecutionResult } from "@/redux/currentApp/executionTree/exe
 import { FocusManager } from "@/utils/focusManager"
 import { generatePageConfig } from "@/utils/generators/generatePageOrSectionConfig"
 import { trackInEditor } from "@/utils/mixpanelHelper"
+import { ShortCutContext } from "@/utils/shortcut/shortcutProvider"
 import PageItem from "./components/PageItem"
-import { pageSpaceTreeStyle } from "./style"
+import {
+  batchDeleteButtonStyle,
+  pageSpaceTreeStyle,
+  pageTreeHeaderActionsStyle,
+} from "./style"
 
 export const PageSpaceTree: FC = () => {
   const { t } = useTranslation()
@@ -29,6 +42,8 @@ export const PageSpaceTree: FC = () => {
 
   const currentPageDisplayName = pageSortedKey[currentPageIndex]
   const dispatch = useDispatch()
+  const shortcut = useContext(ShortCutContext)
+  const [selectedPageNames, setSelectedPageNames] = useState<string[]>([])
 
   const handleClickAddButton = useCallback(
     (e: MouseEvent<HTMLButtonElement>) => {
@@ -45,15 +60,76 @@ export const PageSpaceTree: FC = () => {
   const pageDisplayNameMapSubPageDisplayName = useSelector(
     getPageDisplayNameMapViewDisplayName,
   )
+  const pageDisplayNames = useMemo(
+    () => Object.keys(pageDisplayNameMapSubPageDisplayName),
+    [pageDisplayNameMapSubPageDisplayName],
+  )
+
+  useEffect(() => {
+    setSelectedPageNames((selectedNames) =>
+      selectedNames.filter((displayName) =>
+        pageDisplayNames.includes(displayName),
+      ),
+    )
+  }, [pageDisplayNames])
+
+  const handleBatchSelect = useCallback(
+    (pageName: string, selected: boolean) => {
+      setSelectedPageNames((selectedNames) => {
+        if (selected) {
+          return selectedNames.includes(pageName)
+            ? selectedNames
+            : [...selectedNames, pageName]
+        }
+        return selectedNames.filter((displayName) => displayName !== pageName)
+      })
+    },
+    [],
+  )
+
+  const handleBatchDelete = useCallback(
+    (e: MouseEvent<HTMLButtonElement>) => {
+      e.stopPropagation()
+      if (
+        selectedPageNames.length === 0 ||
+        selectedPageNames.length >= pageDisplayNames.length
+      ) {
+        return
+      }
+      trackInEditor(ILLA_MIXPANEL_EVENT_TYPE.CLICK, {
+        element: "batch_delete_page",
+      })
+      shortcut.showDeleteDialog(selectedPageNames, "pages", {
+        originPageSortedKey: pageSortedKey,
+      })
+    },
+    [pageDisplayNames.length, pageSortedKey, selectedPageNames, shortcut],
+  )
 
   return (
     <PanelBar
       title={t("editor.data_work_space.pages_title")}
       destroyChildrenWhenClose
       customIcon={
-        <IconHotSpot onClick={handleClickAddButton}>
-          <PlusIcon />
-        </IconHotSpot>
+        <div css={pageTreeHeaderActionsStyle}>
+          {selectedPageNames.length > 0 && (
+            <Button
+              css={batchDeleteButtonStyle}
+              size="small"
+              colorScheme="red"
+              leftIcon={<DeleteIcon />}
+              disabled={
+                selectedPageNames.length >= pageDisplayNames.length
+              }
+              onClick={handleBatchDelete}
+            >
+              {t("editor.inspect.header.action_menu.delete")}
+            </Button>
+          )}
+          <IconHotSpot onClick={handleClickAddButton}>
+            <PlusIcon />
+          </IconHotSpot>
+        </div>
       }
       onIllaFocus={() => {
         FocusManager.switchFocus("data_page")
@@ -73,6 +149,8 @@ export const PageSpaceTree: FC = () => {
               subPagePaths={pageDisplayNameMapSubPageDisplayName[key]}
               currentPagePath={currentPageDisplayName}
               currentSubPagePath={currentSubPagePath}
+              batchSelected={selectedPageNames.includes(key)}
+              onBatchSelect={handleBatchSelect}
             />
           )
         })}

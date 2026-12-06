@@ -1,0 +1,3 @@
+'use client';
+import{Field as x}from"@base-ui/react/field";import{forwardRef as m}from"react";import{cx as p,withClass as l}from"../../internal/class-name.js";import{useRowSize as f}from"../../internal/size.js";import{jsx as r}from"react/jsx-runtime";function d({size:e="md"}={}){return p("mu-textarea","mu-base",`mu-s-${e}`)}var C=m(function({size:t,rows:s=3,className:a,...o},i){let n=f(t);return r(x.Control,{ref:i,...o,render:r("textarea",{rows:s}),className:l(d({size:n}),a)})});export{C as Textarea,d as textareaClasses};
+//# sourceMappingURL=index.js.map

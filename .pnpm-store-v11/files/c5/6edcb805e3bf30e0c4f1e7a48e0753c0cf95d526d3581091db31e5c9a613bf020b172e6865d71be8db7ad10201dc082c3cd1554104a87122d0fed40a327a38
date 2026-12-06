@@ -1,0 +1,168 @@
+const require_rolldown_runtime = require('../../_virtual/rolldown_runtime.cjs');
+const require_logger_transport = require('../../logging/logger_transport.cjs');
+const require_console_logger_transport = require('../../logging/console_logger_transport.cjs');
+const require_logger = require('../../logging/logger.cjs');
+const require_targets = require('./targets.cjs');
+let __restatedev_restate_sdk_core = require("@restatedev/restate-sdk-core");
+__restatedev_restate_sdk_core = require_rolldown_runtime.__toESM(__restatedev_restate_sdk_core);
+let node_os = require("node:os");
+node_os = require_rolldown_runtime.__toESM(node_os);
+let node_crypto = require("node:crypto");
+node_crypto = require_rolldown_runtime.__toESM(node_crypto);
+let node_net = require("node:net");
+node_net = require_rolldown_runtime.__toESM(node_net);
+
+//#region src/endpoint/tunnel/options.ts
+/** Diagnostic worker id sent in the handshake (advisory). */
+const TUNNEL_WORKER_ID_ENV = "RESTATE_TUNNEL_WORKER_ID";
+/** An env var set to the empty string is treated as unset. */
+function fromEnv(name) {
+	const value = process.env[name];
+	return value === void 0 || value === "" ? void 0 : value;
+}
+/**
+* Header values travel verbatim in the handshake. Node silently strips
+* header-illegal characters, which would surface as a baffling `unauthorized`
+* from the server — reject them loudly instead.
+*/
+function requireHeaderSafe(value, what) {
+	if (!/^[\x21-\x7e]+$/.test(value)) throw new Error(`${what} contains characters that cannot travel in an HTTP header (whitespace or non-printable)`);
+	return value;
+}
+function sanitizeDefaultWorkerIdSegment(value) {
+	const sanitized = value.replace(/[^A-Za-z0-9._:-]+/g, "-").replace(/^-+|-+$/g, "");
+	return (sanitized === "" ? "worker" : sanitized).slice(0, 96);
+}
+function makeDefaultTunnelWorkerId() {
+	const host = fromEnv("HOSTNAME") ?? node_os.hostname() ?? "worker";
+	const suffix = (0, node_crypto.randomBytes)(4).toString("hex");
+	return `${sanitizeDefaultWorkerIdSegment(host)}-${suffix}`;
+}
+const DEFAULT_TUNNEL_WORKER_ID = makeDefaultTunnelWorkerId();
+function resolveTunnelWorkerId(option) {
+	return requireHeaderSafe((option !== void 0 && option !== "" ? option : fromEnv(TUNNEL_WORKER_ID_ENV)) ?? DEFAULT_TUNNEL_WORKER_ID, "workerId");
+}
+function positive(value, fallback, name) {
+	if (value === void 0) return fallback;
+	if (!Number.isFinite(value) || value <= 0) throw new Error(`${name} must be a positive number`);
+	return value;
+}
+/** A retry bound: `false` or undefined is unbounded, a number must be positive. */
+function bound(value, name) {
+	if (value === void 0 || value === false) return void 0;
+	return positive(value, 0, name);
+}
+/** Normalize a `Duration | number` into milliseconds (a number is already ms). */
+function toMillis(value) {
+	return value === void 0 ? void 0 : (0, __restatedev_restate_sdk_core.millisOrDurationToMillis)(value);
+}
+/** Validate the engine options and apply defaults. Throws on misconfiguration. */
+function resolveOptions(options) {
+	let srvName;
+	let tunnelServers;
+	if ("srvName" in options.discovery) {
+		srvName = options.discovery.srvName;
+		if (!/^[A-Za-z0-9._-]+$/.test(srvName)) throw new Error(`invalid serversSrv ${JSON.stringify(srvName)}`);
+	} else {
+		tunnelServers = options.discovery.servers;
+		if (tunnelServers.length === 0) throw new Error("servers must not be empty");
+		for (const address of tunnelServers) require_targets.parseServerAddress(address);
+	}
+	const pingIntervalMs = positive(options.pingIntervalMs, 75e3, "pingIntervalMs");
+	const pingTimeoutMs = positive(options.pingTimeoutMs, 1e4, "pingTimeoutMs");
+	const drainGraceMs = positive(options.drainGraceMs, 12e4, "drainGraceMs");
+	return {
+		srvName,
+		tunnelServers,
+		environmentId: options.environmentId,
+		authToken: options.authToken,
+		identityKeys: options.identityKeys,
+		name: options.name,
+		tunnelWorkerId: resolveTunnelWorkerId(options.workerId),
+		bidirectional: true,
+		resolveIntervalMs: positive(options.resolveIntervalMs, 3e4, "resolveIntervalMs"),
+		supportsDrain: true,
+		drainGraceMs,
+		supportsClientDrain: true,
+		gracefulShutdown: resolveGracefulShutdown(options.gracefulShutdown, drainGraceMs),
+		connectTimeoutMs: positive(options.connectTimeoutMs, 5e3, "connectTimeoutMs"),
+		handshakeTimeoutMs: positive(options.handshakeTimeoutMs, 5e3, "handshakeTimeoutMs"),
+		reconnectInitialMs: positive(toMillis(options.reconnectRetryPolicy?.initialInterval), 10, "reconnectRetryPolicy.initialInterval"),
+		reconnectMaxMs: positive(toMillis(options.reconnectRetryPolicy?.maxInterval), 12e4, "reconnectRetryPolicy.maxInterval"),
+		reconnectFactor: positive(options.reconnectRetryPolicy?.exponentiationFactor, 2, "reconnectRetryPolicy.exponentiationFactor"),
+		reconnectMaxAttempts: bound(options.reconnectRetryPolicy?.maxAttempts, "reconnectRetryPolicy.maxAttempts"),
+		reconnectMaxDurationMs: bound(toMillis(options.reconnectRetryPolicy?.maxDuration === false ? void 0 : options.reconnectRetryPolicy?.maxDuration), "reconnectRetryPolicy.maxDuration"),
+		pingIntervalMs,
+		pingTimeoutMs,
+		pingMaxMissed: positive(options.pingMaxMissed, 2, "pingMaxMissed"),
+		maxConcurrentStreams: positive(options.maxConcurrentStreams, 4096, "maxConcurrentStreams"),
+		connectionWindowSize: positive(options.connectionWindowSize, 16 * 1024 * 1024, "connectionWindowSize"),
+		maxSessionMemory: positive(options.maxSessionMemory, 256, "maxSessionMemory"),
+		tls: options.tls ?? true,
+		logger: resolveDiagnosticLogger(options.diagnosticLogger, options.logger)
+	};
+}
+/**
+* Engine diagnostics go through the SDK's {@link LoggerTransport} (the one
+* given in the endpoint options, or the default console transport) at the
+* level each message carries — connection churn at debug, lifecycle at info,
+* reconnects at warn, fatal stops at error. An explicit
+* `diagnosticLogger` (tests) intercepts every
+* message instead, regardless of level.
+*/
+function resolveDiagnosticLogger(raw, transport) {
+	if (raw !== void 0) return (message) => raw(message);
+	const rlog = require_logger.createLogger(transport ?? require_console_logger_transport.defaultLoggerTransport, require_logger_transport.LogSource.SYSTEM);
+	return (message, level = "debug") => rlog[level](message);
+}
+/** Resolve the opt-in auto signal-handling config (undefined = leave signals alone). */
+function resolveGracefulShutdown(option, drainGraceMs) {
+	if (option === false) return void 0;
+	if (option === void 0 || option === true) return {
+		signals: ["SIGTERM"],
+		graceMs: drainGraceMs
+	};
+	const signals = option.signals ?? ["SIGTERM"];
+	if (signals.length === 0) throw new Error("gracefulShutdown.signals must not be empty");
+	return {
+		signals,
+		graceMs: positive(option.graceMs, drainGraceMs, "gracefulShutdown.graceMs")
+	};
+}
+/**
+* Build the `tls.connect` options for a target, or `undefined` for a
+* plaintext connection.
+*
+* Always offers ALPN `["h2"]` — the same offer every Rust tunnel client
+* makes — and the connection layer requires the negotiation to succeed:
+* Node's http2 will only run a server session over a TLS socket whose ALPN
+* negotiated `h2`. Tunnel servers advertise it since the standard-h2
+* control-traffic change; older servers (which cleared their ALPN list)
+* cannot serve this client.
+*/
+function buildTlsConnectOptions(tlsOption, servername) {
+	if (tlsOption === false) return void 0;
+	const base = {
+		...(0, node_net.isIP)(servername) === 0 && { servername },
+		ALPNProtocols: ["h2"]
+	};
+	if (tlsOption === true) return base;
+	return {
+		...base,
+		...tlsOption.servername !== void 0 && { servername: tlsOption.servername },
+		...tlsOption.ca !== void 0 && { ca: tlsOption.ca },
+		...tlsOption.cert !== void 0 && { cert: tlsOption.cert },
+		...tlsOption.key !== void 0 && { key: tlsOption.key },
+		...tlsOption.rejectUnauthorized !== void 0 && { rejectUnauthorized: tlsOption.rejectUnauthorized }
+	};
+}
+/** The DNS SRV name for a Restate Cloud region domain (`eu.restate.cloud` → `tunnel.eu.restate.cloud`). */
+function srvNameForRegionDomain(regionDomain) {
+	return `tunnel.${regionDomain}`;
+}
+
+//#endregion
+exports.buildTlsConnectOptions = buildTlsConnectOptions;
+exports.requireHeaderSafe = requireHeaderSafe;
+exports.resolveOptions = resolveOptions;
+exports.srvNameForRegionDomain = srvNameForRegionDomain;

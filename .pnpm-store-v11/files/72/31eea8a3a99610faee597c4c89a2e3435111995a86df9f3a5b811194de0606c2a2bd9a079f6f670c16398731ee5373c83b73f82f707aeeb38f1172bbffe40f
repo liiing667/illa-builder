@@ -1,0 +1,11 @@
+import { Switch as BaseSwitch } from '@base-ui/react/switch';
+import type { Size } from '../../types.js';
+export interface SwitchProps extends BaseSwitch.Root.Props {
+    /** 18, 20 or 22px tall. */
+    size?: Size;
+}
+/**
+ * Turns a setting on or off at once. Name it with a `Field.Label` around it,
+ * or `aria-label`.
+ */
+export declare const Switch: import("react").ForwardRefExoticComponent<Omit<SwitchProps, "ref"> & import("react").RefAttributes<HTMLElement>>;

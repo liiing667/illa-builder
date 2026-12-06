@@ -1,0 +1,36 @@
+//#region src/endpoint/tunnel/backoff.ts
+/**
+* Backoff resets only when a served connection stayed up at least this long
+* (mirrors the Rust client's 5s "opened" guard). Without it, a server that
+* authorizes the handshake but immediately drops the connection would be
+* redialed at the backoff floor forever — a full TLS+h2+auth round trip
+* every ~10ms.
+*/
+const MIN_UPTIME_FOR_BACKOFF_RESET_MS = 5e3;
+/**
+* Jittered exponential backoff: each `next()` returns the current delay
+* with ±50% jitter and advances the schedule toward `maxMs`; `reset()`
+* returns to the floor. Jitter keeps multi-homed slots from redialing in
+* lockstep after a fleet-wide blip (thundering herd).
+*/
+var Backoff = class {
+	currentMs;
+	constructor(initialMs, factor, maxMs) {
+		this.initialMs = initialMs;
+		this.factor = factor;
+		this.maxMs = maxMs;
+		this.currentMs = initialMs;
+	}
+	next() {
+		const d = this.currentMs;
+		this.currentMs = Math.min(this.currentMs * this.factor, this.maxMs);
+		return d * (.5 + Math.random());
+	}
+	reset() {
+		this.currentMs = this.initialMs;
+	}
+};
+
+//#endregion
+export { Backoff, MIN_UPTIME_FOR_BACKOFF_RESET_MS };
+//# sourceMappingURL=backoff.js.map

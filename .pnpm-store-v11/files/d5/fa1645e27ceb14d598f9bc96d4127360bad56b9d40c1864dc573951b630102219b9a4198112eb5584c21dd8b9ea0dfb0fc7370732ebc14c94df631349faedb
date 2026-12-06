@@ -1,0 +1,48 @@
+{
+  "name": "@usememos/ui",
+  "version": "26.12.0",
+  "description": "The Memos UI design system: tokens, foundation styles and React components for usememos products.",
+  "keywords": [
+    "react",
+    "ui",
+    "components",
+    "design-system",
+    "base-ui"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/usememos/ui.git",
+    "directory": "packages/ui"
+  },
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "files": [
+    "dist",
+    "llms.txt",
+    "llms-full.txt"
+  ],
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./tokens.css": "./dist/tokens.css",
+    "./styles.css": "./dist/styles.css",
+    "./tailwind.css": "./dist/tailwind.css",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": {
+    "@base-ui/react": "1.9.0",
+    "lucide-react": ">=1.0.0",
+    "react": ">=18",
+    "react-dom": ">=18"
+  }
+}

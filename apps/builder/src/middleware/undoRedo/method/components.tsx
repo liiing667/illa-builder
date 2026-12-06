@@ -11,6 +11,7 @@ import {
 import { getClientWidgetLayoutInfo } from "@/redux/currentApp/layoutInfo/layoutInfoSelector"
 import { RootState } from "@/store"
 import { buildTreeByMapNode } from "@/utils/componentNode/flatTree"
+import { createPageBatchImpactSet } from "@/utils/pageBatchChange"
 import IllaUndoRedoManager from "@/utils/undoRedo/undo"
 
 export const componentsSnapShot = (
@@ -363,6 +364,54 @@ export const componentsSnapShot = (
           displayName: displayName,
           originPageSortedKey: rootNode.props.pageSortedKey,
         },
+        from: action.from,
+      }
+      if (action.from === REDUX_ACTION_FROM.UNDO) {
+        IllaUndoRedoManager.pushToRedoStack([
+          JSON.parse(JSON.stringify(newAction)),
+        ])
+      } else {
+        IllaUndoRedoManager.pushToUndoStack([
+          JSON.parse(JSON.stringify(newAction)),
+        ])
+      }
+      break
+    }
+    case "deletePageBatchReducer": {
+      const impactSet =
+        action.payload.impactSet ??
+        createPageBatchImpactSet(
+          prevRootState.currentApp,
+          action.payload.pageNames,
+        )
+      if (!impactSet) break
+      const deletePayload = {
+        ...action.payload,
+        impactSet,
+      }
+      const newAction = {
+        type: "components/addPageBatchReducer",
+        payload: {
+          impactSet,
+          deletePayload,
+        },
+        from: action.from,
+      }
+      if (action.from === REDUX_ACTION_FROM.UNDO) {
+        IllaUndoRedoManager.pushToRedoStack([
+          JSON.parse(JSON.stringify(newAction)),
+        ])
+      } else {
+        IllaUndoRedoManager.pushToUndoStack([
+          JSON.parse(JSON.stringify(newAction)),
+        ])
+      }
+      break
+    }
+    case "addPageBatchReducer": {
+      const newAction = {
+        type: "components/deletePageBatchReducer",
+        payload: action.payload.deletePayload,
         from: action.from,
       }
       if (action.from === REDUX_ACTION_FROM.UNDO) {

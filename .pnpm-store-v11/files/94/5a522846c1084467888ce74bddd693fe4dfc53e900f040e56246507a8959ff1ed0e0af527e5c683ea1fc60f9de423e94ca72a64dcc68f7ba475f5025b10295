@@ -1,0 +1,91 @@
+{
+  "name": "@defenseunicorns/eslint-config",
+  "version": "1.2.0",
+  "description": "A standardized eslint config for use in Typescript and Javascript code",
+  "homepage": "https://github.com/defenseunicorns-dashdays/2025-10-unicorn-lint#readme",
+  "bugs": {
+    "url": "https://github.com/defenseunicorns-dashdays/2025-10-unicorn-lint/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/defenseunicorns-dashdays/2025-10-unicorn-lint.git"
+  },
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=18"
+  },
+  "author": "sam.mayer@defenseunicorns.com",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "directories": {
+    "test": "test"
+  },
+  "files": [
+    "dist/**/*.js",
+    "dist/**/*.d.ts",
+    "dist/**/*.js.map",
+    "dist/**/*.d.ts.map",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "tsc --project tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --config config/.prettierrc --write .",
+    "format:check": "prettier --config config/.prettierrc --check .",
+    "test": "vitest --config config/vitest.config.ts --reporter=verbose run",
+    "test:package": "vitest --config config/vitest.config.ts run test/package-contents.test.ts",
+    "prepublishOnly": "npm run build",
+    "prepare": "husky"
+  },
+  "peerDependencies": {
+    "@typescript-eslint/parser": ">= 8.0.0",
+    "eslint": ">= 9",
+    "typescript-eslint": ">= 8.0.0"
+  },
+  "devDependencies": {
+    "@semantic-release/changelog": "^6.0.3",
+    "@semantic-release/git": "^10.0.1",
+    "@types/node": "^25.0.2",
+    "@typescript-eslint/parser": "^8.0.0",
+    "eslint": "^9.0.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.2.6",
+    "prettier": "^3.6.2",
+    "semantic-release": "^25.0.1",
+    "jiti": "^2.0.0",
+    "shellcheck": "^4.1.0",
+    "typescript": "^5.7.0",
+    "typescript-eslint": "^8.0.0",
+    "vitest": "4.0.18"
+  },
+  "release": {
+    "branches": [
+      "main"
+    ],
+    "plugins": [
+      "@semantic-release/commit-analyzer",
+      "@semantic-release/release-notes-generator",
+      "@semantic-release/changelog",
+      "@semantic-release/npm",
+      [
+        "@semantic-release/git",
+        {
+          "assets": [
+            "package.json",
+            "CHANGELOG.md"
+          ],
+          "message": "chore(release): ${nextRelease.version} [skip ci]\n\n${nextRelease.notes}"
+        }
+      ],
+      "@semantic-release/github"
+    ]
+  }
+}

@@ -1,0 +1,28 @@
+import { Input as BaseInput } from '@base-ui/react/input';
+import { type CSSProperties, type ReactNode } from 'react';
+import type { Size } from '../../types.js';
+export interface InputProps extends Omit<BaseInput.Props, 'size' | 'prefix' | 'className' | 'style'> {
+    size?: Exclude<Size, 'xs'>;
+    /** Says what the field is: a search or link icon. */
+    prefix?: ReactNode;
+    /** One action on the value (copy, clear), or a unit. */
+    suffix?: ReactNode;
+    /** Classes for the visible box around the input. */
+    className?: string;
+    /** Styles for the visible box around the input. */
+    style?: CSSProperties;
+}
+export interface InputClassesOptions {
+    size?: Exclude<Size, 'xs'>;
+}
+/**
+ * The classes that make an element look like an Input's box. Use them on an
+ * app's own one-line field, such as a tag input: typing keeps the normal edge, and `aria-invalid="true"` or `aria-disabled="true"` on it
+ * shows those states. See docs/custom-components.md.
+ */
+export declare function inputClasses({ size }?: InputClassesOptions): string;
+/**
+ * One line of text: flat `surface` with an `edge`. The ref and every other
+ * prop go to the `<input>`; `className` and `style` go to the box around it.
+ */
+export declare const Input: import("react").ForwardRefExoticComponent<Omit<InputProps, "ref"> & import("react").RefAttributes<HTMLInputElement>>;

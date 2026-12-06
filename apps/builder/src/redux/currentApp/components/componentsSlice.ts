@@ -39,6 +39,10 @@ import {
   updateViewportSizeReducer,
 } from "@/redux/currentApp/components/componentsReducer"
 import { ComponentsInitialState } from "@/redux/currentApp/components/componentsState"
+import {
+  deletePageBatchReducer,
+  restorePageBatchReducer,
+} from "@/utils/pageBatchChangeAction"
 
 const componentsSlice = createSlice({
   name: "components",
@@ -84,5 +88,9 @@ const componentsSlice = createSlice({
   },
 })
 
-export const componentsActions = componentsSlice.actions
+export const componentsActions = {
+  ...componentsSlice.actions,
+  deletePageBatchReducer,
+  restorePageBatchReducer,
+}
 export default componentsSlice.reducer

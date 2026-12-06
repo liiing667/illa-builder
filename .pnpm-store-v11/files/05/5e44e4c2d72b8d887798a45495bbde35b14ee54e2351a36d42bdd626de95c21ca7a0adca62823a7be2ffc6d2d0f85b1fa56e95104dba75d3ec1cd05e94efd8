@@ -1,0 +1,19 @@
+import { ButtonData, ButtonRegexClassification, HeuristicLevel, PopupData } from './types';
+export declare function checkHeuristicPatterns(allText: string, detectPatterns?: RegExp[]): {
+    patterns: string[];
+    snippets: string[];
+};
+export declare function getActionablePopups(mode?: HeuristicLevel, timeout?: number): PopupData[];
+export declare function classifyButtons(buttons: ButtonData[]): void;
+export declare function cleanButtonText(buttonText: string): string;
+export declare function classifyButtonTextRegex(buttonText: string): ButtonRegexClassification;
+export declare function isDialogLikeElement(node: HTMLElement): boolean;
+/**
+ * Serialize all actionable buttons on the page
+ */
+export declare function getButtonData(el: HTMLElement): ButtonData[];
+export declare function isDisabled(el: HTMLElement): boolean;
+/**
+ * Leave only elements that do not contain any other elements
+ */
+export declare function excludeContainers(elements: HTMLElement[]): HTMLElement[];

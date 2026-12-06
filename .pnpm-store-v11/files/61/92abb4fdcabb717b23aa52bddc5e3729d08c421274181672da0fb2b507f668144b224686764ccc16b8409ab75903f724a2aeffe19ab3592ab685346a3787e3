@@ -1,0 +1,1 @@
+export declare function useShallowMemoObject<O extends object>(obj: O): O;

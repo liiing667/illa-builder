@@ -1,0 +1,10 @@
+import { useRender } from '@base-ui/react/use-render';
+import type { Size } from '../../types.js';
+export interface SpinnerProps extends useRender.ComponentProps<'span'> {
+    /** 12, 14 or 16px. Defaults to the surrounding component's size, else md. */
+    size?: Size;
+    /** What is loading, for screen readers. */
+    label?: string;
+}
+/** A ring that turns while something short is in progress. */
+export declare const Spinner: import("react").ForwardRefExoticComponent<Omit<SpinnerProps, "ref"> & import("react").RefAttributes<HTMLSpanElement>>;

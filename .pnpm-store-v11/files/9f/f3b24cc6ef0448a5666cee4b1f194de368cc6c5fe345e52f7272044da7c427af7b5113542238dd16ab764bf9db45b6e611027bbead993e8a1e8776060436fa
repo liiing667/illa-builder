@@ -1,0 +1,223 @@
+"use strict";
+/* ============================================================================
+ * Portions Copyright (c) Meta Platforms, Inc. and affiliates.
+ * Portions Copyright (c) Palo Alto Networks
+ *
+ * Vendored subset of @docusaurus/theme-common/src/utils/codeBlockUtils.tsx (MIT)
+ * to remove the dependency on @docusaurus/theme-common/internal.
+ * See: https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/issues/1140
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ * ========================================================================== */
+var __importDefault =
+  (this && this.__importDefault) ||
+  function (mod) {
+    return mod && mod.__esModule ? mod : { default: mod };
+  };
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.parseCodeBlockTitle = parseCodeBlockTitle;
+exports.containsLineNumbers = containsLineNumbers;
+exports.parseLines = parseLines;
+exports.parseLanguage = parseClassNameLanguage;
+exports.getPrismCssVariables = getPrismCssVariables;
+const parse_numeric_range_1 = __importDefault(require("parse-numeric-range"));
+const codeBlockTitleRegex = /title=(?<quote>["'])(?<title>.*?)\1/;
+const metastringLinesRangeRegex = /\{(?<range>[\d,-]+)\}/;
+const popularCommentPatterns = {
+  js: { start: "\\/\\/", end: "" },
+  jsBlock: { start: "\\/\\*", end: "\\*\\/" },
+  jsx: { start: "\\{\\s*\\/\\*", end: "\\*\\/\\s*\\}" },
+  bash: { start: "#", end: "" },
+  html: { start: "<!--", end: "-->" },
+};
+const commentPatterns = {
+  ...popularCommentPatterns,
+  lua: { start: "--", end: "" },
+  wasm: { start: "\\;\\;", end: "" },
+  tex: { start: "%", end: "" },
+  vb: { start: "['‘’]", end: "" },
+  vbnet: { start: "(?:_\\s*)?['‘’]", end: "" },
+  rem: { start: "[Rr][Ee][Mm]\\b", end: "" },
+  f90: { start: "!", end: "" },
+  ml: { start: "\\(\\*", end: "\\*\\)" },
+  cobol: { start: "\\*>", end: "" },
+};
+const popularCommentTypes = Object.keys(popularCommentPatterns);
+function getCommentPattern(languages, magicCommentDirectives) {
+  const commentPattern = languages
+    .map((lang) => {
+      const { start, end } = commentPatterns[lang];
+      return `(?:${start}\\s*(${magicCommentDirectives
+        .flatMap((d) => [d.line, d.block?.start, d.block?.end].filter(Boolean))
+        .join("|")})\\s*${end})`;
+    })
+    .join("|");
+  return new RegExp(`^\\s*(?:${commentPattern})\\s*$`);
+}
+function getAllMagicCommentDirectiveStyles(lang, magicCommentDirectives) {
+  switch (lang) {
+    case "js":
+    case "javascript":
+    case "ts":
+    case "typescript":
+      return getCommentPattern(["js", "jsBlock"], magicCommentDirectives);
+    case "jsx":
+    case "tsx":
+      return getCommentPattern(
+        ["js", "jsBlock", "jsx"],
+        magicCommentDirectives
+      );
+    case "html":
+      return getCommentPattern(
+        ["js", "jsBlock", "html"],
+        magicCommentDirectives
+      );
+    case "python":
+    case "py":
+    case "bash":
+      return getCommentPattern(["bash"], magicCommentDirectives);
+    case "markdown":
+    case "md":
+      return getCommentPattern(["html", "jsx", "bash"], magicCommentDirectives);
+    case "tex":
+    case "latex":
+    case "matlab":
+      return getCommentPattern(["tex"], magicCommentDirectives);
+    case "lua":
+    case "haskell":
+      return getCommentPattern(["lua"], magicCommentDirectives);
+    case "sql":
+      return getCommentPattern(["lua", "jsBlock"], magicCommentDirectives);
+    case "wasm":
+      return getCommentPattern(["wasm"], magicCommentDirectives);
+    case "vb":
+    case "vba":
+    case "visual-basic":
+      return getCommentPattern(["vb", "rem"], magicCommentDirectives);
+    case "vbnet":
+      return getCommentPattern(["vbnet", "rem"], magicCommentDirectives);
+    case "batch":
+      return getCommentPattern(["rem"], magicCommentDirectives);
+    case "basic":
+      return getCommentPattern(["rem", "f90"], magicCommentDirectives);
+    case "fsharp":
+      return getCommentPattern(["js", "ml"], magicCommentDirectives);
+    case "ocaml":
+    case "sml":
+      return getCommentPattern(["ml"], magicCommentDirectives);
+    case "fortran":
+      return getCommentPattern(["f90"], magicCommentDirectives);
+    case "cobol":
+      return getCommentPattern(["cobol"], magicCommentDirectives);
+    default:
+      return getCommentPattern(popularCommentTypes, magicCommentDirectives);
+  }
+}
+function parseCodeBlockTitle(metastring) {
+  return metastring?.match(codeBlockTitleRegex)?.groups.title ?? "";
+}
+function containsLineNumbers(metastring) {
+  return Boolean(metastring?.includes("showLineNumbers"));
+}
+function parseCodeLinesFromMetastring(code, { metastring, magicComments }) {
+  if (metastring && metastringLinesRangeRegex.test(metastring)) {
+    const linesRange = metastring.match(metastringLinesRangeRegex).groups.range;
+    if (magicComments.length === 0) {
+      throw new Error(
+        `A highlight range has been given in code block's metastring (\`\`\` ${metastring}), but no magic comment config is available. Docusaurus applies the first magic comment entry's className for metastring ranges.`
+      );
+    }
+    const metastringRangeClassName = magicComments[0].className;
+    const lines = (0, parse_numeric_range_1.default)(linesRange)
+      .filter((n) => n > 0)
+      .map((n) => [n - 1, [metastringRangeClassName]]);
+    return { lineClassNames: Object.fromEntries(lines), code };
+  }
+  return null;
+}
+function parseCodeLinesFromContent(code, params) {
+  const { language, magicComments } = params;
+  if (language === undefined) {
+    return { lineClassNames: {}, code };
+  }
+  const directiveRegex = getAllMagicCommentDirectiveStyles(
+    language,
+    magicComments
+  );
+  const lines = code.split(/\r?\n/);
+  const blocks = Object.fromEntries(
+    magicComments.map((d) => [d.className, { start: 0, range: "" }])
+  );
+  const lineToClassName = Object.fromEntries(
+    magicComments
+      .filter((d) => d.line)
+      .map(({ className, line }) => [line, className])
+  );
+  const blockStartToClassName = Object.fromEntries(
+    magicComments
+      .filter((d) => d.block)
+      .map(({ className, block }) => [block.start, className])
+  );
+  const blockEndToClassName = Object.fromEntries(
+    magicComments
+      .filter((d) => d.block)
+      .map(({ className, block }) => [block.end, className])
+  );
+  for (let lineNumber = 0; lineNumber < lines.length;) {
+    const line = lines[lineNumber];
+    const match = line.match(directiveRegex);
+    if (!match) {
+      lineNumber += 1;
+      continue;
+    }
+    const directive = match.slice(1).find((item) => item !== undefined);
+    if (lineToClassName[directive]) {
+      blocks[lineToClassName[directive]].range += `${lineNumber},`;
+    } else if (blockStartToClassName[directive]) {
+      blocks[blockStartToClassName[directive]].start = lineNumber;
+    } else if (blockEndToClassName[directive]) {
+      blocks[blockEndToClassName[directive]].range +=
+        `${blocks[blockEndToClassName[directive]].start}-${lineNumber - 1},`;
+    }
+    lines.splice(lineNumber, 1);
+  }
+  const lineClassNames = {};
+  Object.entries(blocks).forEach(([className, { range }]) => {
+    (0, parse_numeric_range_1.default)(range).forEach((l) => {
+      lineClassNames[l] ??= [];
+      lineClassNames[l].push(className);
+    });
+  });
+  return { code: lines.join("\n"), lineClassNames };
+}
+function parseLines(code, params) {
+  const newCode = code.replace(/\r?\n$/, "");
+  return (
+    parseCodeLinesFromMetastring(newCode, { ...params }) ??
+    parseCodeLinesFromContent(newCode, { ...params })
+  );
+}
+function parseClassNameLanguage(className) {
+  if (!className) {
+    return undefined;
+  }
+  const languageClassName = className
+    .split(" ")
+    .find((str) => str.startsWith("language-"));
+  return languageClassName?.replace(/language-/, "");
+}
+function getPrismCssVariables(prismTheme) {
+  const mapping = {
+    color: "--prism-color",
+    backgroundColor: "--prism-background-color",
+  };
+  const properties = {};
+  Object.entries(prismTheme.plain).forEach(([key, value]) => {
+    const varName = mapping[key];
+    if (varName && typeof value === "string") {
+      properties[varName] = value;
+    }
+  });
+  return properties;
+}

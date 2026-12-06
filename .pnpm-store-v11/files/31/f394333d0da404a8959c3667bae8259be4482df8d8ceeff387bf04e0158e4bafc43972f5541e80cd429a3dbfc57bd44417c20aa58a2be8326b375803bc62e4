@@ -1,0 +1,45 @@
+import { type Block, type Cell, type Inline, type Span } from './model.js';
+export interface Decoration {
+    /** Start offset in the container's text. */
+    readonly from: number;
+    /** End offset (exclusive). */
+    readonly to: number;
+    readonly class: string;
+    readonly attributes?: Readonly<Record<string, string>>;
+}
+export interface TextRange {
+    readonly from: number;
+    readonly to: number;
+}
+/** One text container: a block's content, or one table cell. */
+export interface DecorationContext {
+    readonly block: Block;
+    /** Set for a table cell. */
+    readonly cell?: Cell;
+    /** The container's plain text. An image counts as one character. */
+    readonly text: string;
+    readonly content: Inline;
+    /** Ranges of inline code, links, images, raw HTML and extension tokens, which decorators usually skip. */
+    readonly excluded: readonly TextRange[];
+}
+export type Decorator = (ctx: DecorationContext) => readonly Decoration[];
+/** Whether a span is code, a link, an image, raw HTML or a token: text that is not plain prose. */
+export declare function isExcluded(span: Span): boolean;
+export declare function decorationContext(block: Block, content: Inline, cell?: Cell): DecorationContext;
+/** Whether `[from, to)` overlaps any of `ranges`, which are sorted and do not overlap each other (as `excluded` is). */
+export declare function overlapsAny(from: number, to: number, ranges: readonly TextRange[]): boolean;
+/** Whether two decorations are the same: range, class and attributes. */
+export declare function sameDecoration(a: Decoration, b: Decoration): boolean;
+/** Whether two lists hold the same decorations in the same order. */
+export declare function sameDecorations(a: readonly Decoration[], b: readonly Decoration[]): boolean;
+/**
+ * Splits content at decoration edges. Each piece is a span with the
+ * decorations that cover it, in the order given. Spans for which `atomic`
+ * returns true (given their start offset) are never split, and their pieces
+ * are marked `atomic`.
+ */
+export declare function splitByDecorations(content: Inline, decorations: readonly Decoration[], atomic?: (span: Span, from: number) => boolean): {
+    span: Span;
+    decorations: Decoration[];
+    atomic: boolean;
+}[];

@@ -1,0 +1,43 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.mathRules = exports.createCleanMathEl = exports.getLatexFromElement = void 0;
+const mathml_to_latex_1 = require("mathml-to-latex");
+const math_base_1 = require("./math.base");
+const dom_1 = require("../utils/dom");
+const getLatexFromElement = (el) => {
+    // First try basic LaTeX extraction
+    const basicLatex = (0, math_base_1.getBasicLatexFromElement)(el);
+    if (basicLatex) {
+        return basicLatex;
+    }
+    // If no LaTeX found but we have MathML, convert it
+    const mathData = (0, math_base_1.getMathMLFromElement)(el);
+    if (mathData?.mathml) {
+        try {
+            return mathml_to_latex_1.MathMLToLaTeX.convert(mathData.mathml);
+        }
+        catch (e) {
+            console.warn('Failed to convert MathML to LaTeX:', e);
+        }
+    }
+    return null;
+};
+exports.getLatexFromElement = getLatexFromElement;
+const latexToMathML = (latex, isBlock, doc) => {
+    try {
+        const temml = require('temml');
+        const mathml = temml.renderToString(latex, {
+            displayMode: isBlock,
+            throwOnError: false
+        });
+        return (0, dom_1.parseHTML)(doc, mathml).querySelector('math');
+    }
+    catch (e) {
+        console.warn('Failed to convert LaTeX to MathML:', e);
+        return null;
+    }
+};
+const createCleanMathEl = (mathData, latex, isBlock, doc) => (0, math_base_1.createMathElement)(mathData, latex, isBlock, doc, latexToMathML);
+exports.createCleanMathEl = createCleanMathEl;
+exports.mathRules = (0, math_base_1.createMathRules)(exports.getLatexFromElement, latexToMathML);
+//# sourceMappingURL=math.full.js.map

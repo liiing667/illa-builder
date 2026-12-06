@@ -1,0 +1,45 @@
+import { type Block, type Doc, type Inline, type Span } from '../model.js';
+import { type MarkdownOptions } from './options.js';
+import { type MarkdownSource } from './source.js';
+export declare function serializeMarkdown(doc: Doc, options?: SerializeOptions): string;
+export interface SerializeOptions extends MarkdownOptions {
+    /**
+     * The source the document was loaded from (see `loadMarkdown`). Blocks
+     * that are unchanged since loading are written exactly as they were.
+     */
+    readonly source?: MarkdownSource | null;
+}
+/** Blocks as Markdown, without a final line ending. */
+export declare function serializeBlocks(blocks: readonly Block[], options?: MarkdownOptions): string;
+/**
+ * False for a block that cannot start right after a paragraph line: a list
+ * item that cannot interrupt a paragraph (an empty one, or numbered from
+ * other than 1), and a divider, whose `---` would underline the line as a
+ * setext heading.
+ */
+export declare function interrupts(block: Block): boolean;
+export declare function isEmptyParagraph(block: Block): boolean;
+export declare function prefixLines(text: string, prefix: string, emptyPrefix: string): string;
+/** Serializes inline content as it appears in a paragraph. */
+export declare function serializeInline(inline: Inline, options?: MarkdownOptions): string;
+/**
+ * A table cell's content as GFM can write it. GFM splits a row into cells
+ * before it parses code spans, and a backslash escapes the character after it
+ * there, so a pipe after an odd number of backslashes in a code span cannot be
+ * written: `\\|` ends the cell, and `\\\|` reads back as two backslashes.
+ * Such a pipe is written outside the code span, keeping its other marks.
+ */
+export declare function representableCell(inline: Inline): Inline;
+/**
+ * The inline content as Markdown can represent it, which is what parsing the
+ * serialized output gives back:
+ * - Whitespace at the edges of a bold, italic or strike run moves outside it,
+ *   because `**foo **` is not valid emphasis. Whitespace in a code span
+ *   stays: the delimiter then sits next to the backtick, as in `` **` a`** ``.
+ * - A "\n" in a code span is a hard break outside the code span.
+ * - Spaces and tabs that start or end a line of text are dropped, because
+ *   Markdown strips them. Writing them as character references instead would
+ *   leave "&#32;" behind wherever someone typed a space first or last. A line
+ *   of only whitespace keeps it, so the line is not lost.
+ */
+export declare function representableInline(inline: Inline): Span[];

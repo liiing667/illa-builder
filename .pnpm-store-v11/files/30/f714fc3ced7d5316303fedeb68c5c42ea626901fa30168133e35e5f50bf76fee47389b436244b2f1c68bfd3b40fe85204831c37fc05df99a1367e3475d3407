@@ -1,0 +1,52 @@
+import { type ComponentPropsWithoutRef } from 'react';
+import type { Size } from '../../types.js';
+export interface RootProps extends ComponentPropsWithoutRef<'table'> {
+    /** `sm` for dense admin lists. Sets row height and cell text. */
+    size?: Exclude<Size, 'xs'>;
+    /** Draws the table in a box: a `line` edge, `radius-lg` corners and a `surface` fill, as a List. */
+    bordered?: boolean;
+}
+/**
+ * A `<table>` with rows separated by `line`. It sits in a box that scrolls
+ * sideways when the table is wider than the screen; the ref and every prop go
+ * to the `<table>`.
+ */
+export declare const Root: import("react").ForwardRefExoticComponent<RootProps & import("react").RefAttributes<HTMLTableElement>>;
+export interface HeaderProps extends ComponentPropsWithoutRef<'thead'> {
+}
+/** The `<thead>`, holding one Row of Head cells. */
+export declare const Header: import("react").ForwardRefExoticComponent<HeaderProps & import("react").RefAttributes<HTMLTableSectionElement>>;
+export interface BodyProps extends ComponentPropsWithoutRef<'tbody'> {
+}
+/** The `<tbody>`, holding the data Rows. */
+export declare const Body: import("react").ForwardRefExoticComponent<BodyProps & import("react").RefAttributes<HTMLTableSectionElement>>;
+export interface RowProps extends ComponentPropsWithoutRef<'tr'> {
+}
+/** A `<tr>`. Body rows highlight with `hover`. */
+export declare const Row: import("react").ForwardRefExoticComponent<RowProps & import("react").RefAttributes<HTMLTableRowElement>>;
+export interface HeadProps extends ComponentPropsWithoutRef<'th'> {
+    /** Right-aligns a column of numbers. Set it on the column's Cells too. */
+    num?: boolean;
+}
+/** A column header, `<th scope="col">` in 13px `text-secondary`. */
+export declare const Head: import("react").ForwardRefExoticComponent<HeadProps & import("react").RefAttributes<HTMLTableCellElement>>;
+export interface CellProps extends ComponentPropsWithoutRef<'td'> {
+    /** Right-aligns a number. */
+    num?: boolean;
+    /** Secondary text, such as a date, in `text-secondary`. */
+    muted?: boolean;
+}
+/** A data cell, `<td>`. */
+export declare const Cell: import("react").ForwardRefExoticComponent<CellProps & import("react").RefAttributes<HTMLTableCellElement>>;
+export interface ActionsProps extends ComponentPropsWithoutRef<'div'> {
+}
+/**
+ * Two or more row actions side by side in one Cell, such as Edit and Delete
+ * Buttons. Like a single Button in a Cell, the group overlaps the cell's
+ * padding, so the row keeps its height.
+ */
+export declare const Actions: import("react").ForwardRefExoticComponent<ActionsProps & import("react").RefAttributes<HTMLDivElement>>;
+export interface CaptionProps extends ComponentPropsWithoutRef<'caption'> {
+}
+/** Names the table, under it in `caption` style. Screen readers read it as the table's name. */
+export declare const Caption: import("react").ForwardRefExoticComponent<CaptionProps & import("react").RefAttributes<HTMLTableCaptionElement>>;

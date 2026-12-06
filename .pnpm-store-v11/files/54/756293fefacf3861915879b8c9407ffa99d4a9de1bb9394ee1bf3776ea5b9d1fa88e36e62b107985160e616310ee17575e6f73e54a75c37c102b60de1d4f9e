@@ -1,0 +1,3 @@
+'use client';
+var e=["--mu-canvas","--mu-surface","--mu-well","--mu-hover","--mu-selected","--mu-key","--mu-key-hover","--mu-edge","--mu-control-edge","--mu-line","--mu-overlay","--mu-text","--mu-text-secondary","--mu-text-disabled","--mu-primary","--mu-primary-hover","--mu-on-primary","--mu-accent","--mu-selection","--mu-focus","--mu-focus-edge","--mu-success","--mu-success-soft","--mu-warning","--mu-warning-soft","--mu-danger","--mu-danger-key","--mu-danger-soft","--mu-on-danger"];export{e as themeTokens};
+//# sourceMappingURL=theme-tokens.js.map

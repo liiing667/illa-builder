@@ -1,0 +1,22 @@
+#!/usr/bin/env node
+import{p,Qe,l,W,b,ie,f,M,R,z,Z}from"./chunk-6372frm8.js";import{globSync as E,readFileSync as I,writeFileSync as j}from"node:fs";import x from"node:path";import{parseArgs as N}from"node:util";function A(e,s){return Qe(f,e,s)}var T=/^\/(.+)\/([a-z]*)$/,_=["src/**/*.{svelte,js,ts,mjs}"],P=`Usage: carbon-preprocess-svelte optimize-css [options] <css-file-or-glob>...
+
+Removes unused Carbon styles from built CSS files, in place.
+Carbon components are detected from imports in the files matched by --content.
+
+Options:
+  --content <glob>        Source files to scan for Carbon imports and literal
+                          bx-- classes. Repeatable. Default: src/**/*.{svelte,js,ts,mjs}
+  --components <a,b,c>    Component names to keep in addition to detected ones.
+  --safelist <selector>   Class selector to always keep. Repeatable. Wrap in
+                          slashes for a RegExp: --safelist "/^\\.bx--btn--/"
+  --preserve-all-ibm-fonts
+                          Keep every IBM Plex @font-face rule.
+  --prop-aware            Also prune styles for prop values, slots, and child
+                          components the --content files never use.
+  --cwd <dir>             Project directory; globs and carbon-components-svelte
+                          resolve from it. Default: process.cwd()
+  --dry-run               Print sizes, write nothing.
+  --report                Print detected components and allowlist summary.
+  --silent                Suppress the per-file size log.
+  -h, --help              Show this help.`;function B(e){return e.map((s)=>{let n=s.match(T);return n?new RegExp(n[1],n[2]):s})}async function L(){let{values:e,positionals:s}=N({args:process.argv.slice(2),allowPositionals:!0,options:{content:{type:"string",multiple:!0},components:{type:"string"},safelist:{type:"string",multiple:!0},"preserve-all-ibm-fonts":{type:"boolean"},"prop-aware":{type:"boolean"},cwd:{type:"string"},"dry-run":{type:"boolean"},report:{type:"boolean"},silent:{type:"boolean"},help:{type:"boolean",short:"h"}}});if(e.help){console.log(P);return}let[n,...y]=s;if(n!=="optimize-css"){console.error(P),process.exitCode=1;return}let o=x.resolve(e.cwd??process.cwd()),g=[...new Set(E(y,{cwd:o}).filter(W))].sort();if(g.length===0)throw Error(`no CSS files matched ${JSON.stringify(y)}`);let w=e.content&&e.content.length>0?e.content:_,r=new Set,u=new Set,h=e["prop-aware"]===!0,S=[],a=!1;for(let t of ie(E(w,{cwd:o}),o))if(a=A(t.code,r)||a,b(t.code,u),h)S.push(t);for(let t of(e.components??"").split(",")){let i=t.trim();if(i)r.add(i)}if(r.size===0&&!a)throw Error(`no carbon-components-svelte imports found in ${JSON.stringify(w)}; pass --components or fix --content`);let d=await R(o);if(!d){process.exitCode=1;return}if(a)for(let t of Object.keys(d))r.add(t);let C={safelist:B(e.safelist??[]),preserveAllIBMFonts:e["preserve-all-ibm-fonts"]===!0,dryRun:e["dry-run"]===!0,report:e.report===!0,silent:e.silent===!0},c=h?await import("./chunk-tnbdy8f6.js"):void 0,m;if(c){let t=await c.analyzeFiles({library:f,failure:M,projectRoot:o,files:S,components:r,options:{}});if("warning"in t)console.warn(t.warning);else m=t}let v=z({...C,components:d,ids:r,contentClasses:u,propAware:m});Z({assets:g.map((t)=>{let i=x.resolve(o,t),F=I(i,"utf-8");return{id:t,source:F,write(O){j(i,O)}}}),optimizer:v,options:C,contentTokens:u.size,reportExtra:()=>c&&m?c.formatPropAwareReport(m,v.usage.prunedByProps,o):[]})}L().catch((e)=>{console.error(`${l} ${p(e)}`),process.exitCode=1});

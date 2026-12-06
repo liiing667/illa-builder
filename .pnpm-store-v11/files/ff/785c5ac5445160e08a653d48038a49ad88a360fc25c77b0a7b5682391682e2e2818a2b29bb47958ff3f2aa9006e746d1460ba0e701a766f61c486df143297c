@@ -1,0 +1,3 @@
+import React from "react";
+import type { Props as LineProps } from "@theme/CodeBlock/Line";
+export default function CodeBlockLine({ line, classNames, showLineNumbers, getLineProps, getTokenProps, }: LineProps): React.JSX.Element;

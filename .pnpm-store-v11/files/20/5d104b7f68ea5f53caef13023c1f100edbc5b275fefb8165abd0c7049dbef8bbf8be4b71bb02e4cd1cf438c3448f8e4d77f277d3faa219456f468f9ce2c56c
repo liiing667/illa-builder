@@ -1,0 +1,3 @@
+'use client';
+import{AlertDialog as t}from"@base-ui/react/alert-dialog";import{createDialogParts as r}from"./parts.js";var o=r(t,"alert-dialog",!1),s=o.Root,a=o.Trigger,i=o.Popup,l=o.Title,n=o.Description,P=o.Close,c=o.Footer;export{P as Close,n as Description,c as Footer,i as Popup,s as Root,l as Title,a as Trigger};
+//# sourceMappingURL=alert-dialog.js.map

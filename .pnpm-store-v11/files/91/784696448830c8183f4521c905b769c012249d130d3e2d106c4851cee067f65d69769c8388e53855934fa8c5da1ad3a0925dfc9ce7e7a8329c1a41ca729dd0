@@ -1,0 +1,46 @@
+import { type Block, type CalloutType, type Span } from '../model.js';
+import { type BlockNode, type InlineNode } from './ast.js';
+import { type MarkdownOptions } from './options.js';
+import { type LineTable, type LowerContext, SegmentBuilder } from './sourceMap.js';
+/** The Markdown a tree was parsed from and its line table, for the source of what a quote holds that the model cannot. */
+export interface SourceText {
+    readonly text: string;
+    readonly lines: LineTable;
+    /** Called for each child of a quote as it is lowered, with the blocks it became (none for a callout's marker line). */
+    readonly onQuoteChild?: (child: BlockNode, blocks: readonly Block[]) => void;
+}
+export declare function sourceText(text: string): SourceText;
+/**
+ * Lowers one top-level block node. Structure the model cannot hold becomes
+ * one raw Markdown block holding `source`, the node's Markdown. `before` is
+ * the last block lowered before it.
+ */
+export declare function lowerTopLevel(node: BlockNode, options: MarkdownOptions, source: string, before?: Block, src?: SourceText): Block[];
+/**
+ * Lowers one block node, or returns null when the model cannot hold its
+ * structure (see `fitsModel`). With `ctx`, each block that holds text gets a
+ * source map (see `sourceMap.ts`). With `src`, a quote always lowers: what
+ * it holds that the model cannot becomes a quoted raw block of its source.
+ */
+export declare function lowerIfFits(node: BlockNode, options: MarkdownOptions, before?: Block, ctx?: LowerContext, src?: SourceText): Block[] | null;
+/** With `map`, where each span's text was written is recorded as it is lowered. */
+export declare function lowerInlines(nodes: readonly InlineNode[], options?: MarkdownOptions, map?: SegmentBuilder): Span[];
+/** The language of a fence: the first word of its info string. */
+export declare function firstWord(info: string): string;
+/**
+ * A line without its block quote marker, as CommonMark reads it: up to three
+ * spaces, `>`, and one following space, if any, are the marker. Tabs are
+ * read with a tab stop of 4, so the whitespace after the marker is written
+ * as the spaces it stands for, less the one column the marker takes: in
+ * `>\t\tfoo`, the first tab reaches column 4, the second column 8, and `foo`
+ * keeps six columns of indentation (CommonMark example 6).
+ */
+export declare function stripQuoteMarker(line: string): string;
+/**
+ * A GitHub alert: the first paragraph starts with a marker such as `[!NOTE]`
+ * alone on its line. Returns its type and the paragraph's content after the marker line.
+ */
+export declare function calloutOf(children: readonly BlockNode[]): {
+    type: CalloutType;
+    rest: readonly InlineNode[];
+} | null;

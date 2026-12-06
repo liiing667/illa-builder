@@ -1,0 +1,138 @@
+import { type Icon } from '../icons.js';
+export type Placement = 'below' | 'above';
+/** Sets the element an editor's popups are appended to (the `popupContainer` option). */
+export declare function setPopupContainer(owner: HTMLElement, container: HTMLElement | undefined): void;
+/** Where the popups of the editor `owner` go: `popupContainer`, else the nearest open dialog or `aria-modal` ancestor, else the body. */
+export declare function popupContainer(owner: HTMLElement): HTMLElement;
+/**
+ * Appends a shown `position: fixed` element to its container, and returns
+ * the offset of its containing block. The offset is not zero when an
+ * ancestor has a `transform`, `filter` or `contain` style, which makes
+ * `position: fixed` relative to that ancestor instead of the viewport.
+ */
+export declare function attach(el: HTMLElement, owner: HTMLElement): {
+    x: number;
+    y: number;
+};
+/** The visible part of the layout viewport, which the on-screen keyboard can shrink. */
+export declare function visibleViewport(view: Window): {
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+};
+export declare const isMac: boolean;
+/** True on touch devices, which have no hover and show their own menu over a selection. */
+export declare const isTouch: () => boolean;
+export declare class Popup {
+    private readonly owner;
+    readonly el: HTMLElement;
+    private open;
+    private placed;
+    constructor(owner: HTMLElement, className: string);
+    get isOpen(): boolean;
+    /** The side of the anchor the popup was last shown on. */
+    get side(): Placement;
+    /**
+     * Shows the popup next to `rect` (viewport coordinates), flipping to stay
+     * on screen. With `align: 'end'`, its right edge lines up with `rect.right`
+     * (for right-to-left text).
+     */
+    show(rect: {
+        left: number;
+        top: number;
+        bottom: number;
+        right?: number;
+    }, placement?: Placement, gap?: number, align?: 'start' | 'end'): void;
+    /**
+     * Shows the popup beside `menu` (a menu's rectangle, viewport coordinates),
+     * with its point `offsetY` from its top level with `top`: on the right, or
+     * on the left when there is no room, as a submenu opens.
+     */
+    showBeside(menu: {
+        left: number;
+        right: number;
+    }, top: number, offsetY: number, gap?: number): void;
+    hide(): void;
+    destroy(): void;
+    private copyTheme;
+}
+export interface MenuItem {
+    id: string;
+    label: string;
+    /** Secondary text after the label. */
+    detail?: string;
+    /** Text in the label to mark (the query): its first case-insensitive occurrence. */
+    mark?: string;
+    /** Shown before the label: text, or an element that is cloned. */
+    icon?: Icon;
+    /** Extra words that match when filtering. */
+    aliases?: string[];
+    danger?: boolean;
+    /** For a choice in a menu: true marks the current one with `Menu.checkIcon`. */
+    checked?: boolean;
+    /** A class for the label, such as one that previews a heading style. */
+    labelClass?: string;
+    /** `aria-keyshortcuts` of the row. */
+    keyShortcuts?: string;
+    /** Items of a submenu that opens beside the row, on hover, ArrowRight or Enter, instead of `run`. */
+    submenu?: MenuSection;
+    run: () => void;
+}
+export interface MenuSection {
+    title?: string;
+    items: MenuItem[];
+}
+/** A list of options with a highlighted item, driven by the keyboard (`aria-activedescendant`) or the mouse. */
+export declare class Menu {
+    private readonly owner;
+    private readonly className;
+    readonly popup: Popup;
+    private items;
+    private index;
+    private readonly id;
+    /** The submenu of the item at `childIndex`, while it is open. */
+    private child;
+    private childIndex;
+    /** Shown after the label of a `checked` item. */
+    checkIcon: Icon | undefined;
+    /** Shown at the end of a row that opens a submenu. */
+    submenuIcon: Icon | undefined;
+    /** Called after an item runs. */
+    onPicked: (() => void) | null;
+    /** Called when the highlight moves, by key, by mouse or because the items changed. */
+    onHighlight: ((index: number) => void) | null;
+    constructor(owner: HTMLElement, className: string, role?: 'listbox' | 'menu');
+    get el(): HTMLElement;
+    get isOpen(): boolean;
+    get activeDescendant(): string | null;
+    /** The open submenu, if any. */
+    get submenu(): Menu | null;
+    /** True if `node` is in this menu or its submenu. */
+    contains(node: Node): boolean;
+    /** Opens the submenu of the item at `i` (default: the highlighted one) and highlights its checked or first item. Returns false when it has none. */
+    openSubmenu(i?: number): boolean;
+    /** Closes the submenu, keeping its item highlighted. */
+    closeSubmenu(): void;
+    setSections(sections: MenuSection[], emptyLabel?: string): void;
+    /** Replaces the items with a line of text that is not an option, such as "Loading…". */
+    setMessage(text: string, className: string): void;
+    /** Marks the list as waiting for newer items (`aria-busy`). */
+    set busy(busy: boolean);
+    get count(): number;
+    /** The ID of the highlighted item. */
+    get activeId(): string | null;
+    /** Highlights the item with this ID. Returns false when there is none. */
+    highlightId(id: string): boolean;
+    /** Moves the highlight by a page: the number of items that fit in the list's height. Stops at the ends. */
+    page(direction: 1 | -1): void;
+    highlight(i: number): void;
+    /** The index of the highlighted item. */
+    get activeIndex(): number;
+    move(delta: number): void;
+    pick(i?: number): void;
+    hide(): void;
+    destroy(): void;
+}
+/** Case-insensitive match of a query against an item's label and aliases (a substring, also with spaces ignored). */
+export declare function matches(item: Pick<MenuItem, 'label' | 'aliases'>, query: string): boolean;

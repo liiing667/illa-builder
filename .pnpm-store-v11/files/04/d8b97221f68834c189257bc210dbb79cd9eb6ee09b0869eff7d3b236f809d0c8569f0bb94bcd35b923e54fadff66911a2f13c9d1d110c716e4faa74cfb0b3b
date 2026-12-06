@@ -1,0 +1,2 @@
+var i=Symbol.for("svelte-prune.optimizers");function Re(){let e=globalThis;return e[i]??=new Map,e[i]}function ut(e,r){let t=Re().get(this.getOptions().id);if(t?.rewritable(this.resourcePath))for(let o of t.analyzed)this.addDependency(o);let l=t?.load(this.resourcePath+this.resourceQuery);if(l)this.callback(null,l.code,l.map);else this.callback(null,e,r)}
+export{Re,ut};

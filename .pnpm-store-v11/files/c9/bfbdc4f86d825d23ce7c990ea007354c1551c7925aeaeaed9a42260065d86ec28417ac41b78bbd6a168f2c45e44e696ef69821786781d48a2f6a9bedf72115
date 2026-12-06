@@ -1,0 +1,3 @@
+'use client';
+import{Toggle as f}from"@base-ui/react/toggle";import{forwardRef as i}from"react";import{cx as u,withClass as c}from"../../internal/class-name.js";import{useSize as T}from"../../internal/size.js";import{jsx as d,jsxs as y}from"react/jsx-runtime";var N=i(function({size:l,variant:s="ghost",shape:g="default",icon:o,className:a,children:e,...n},r){let m=T(l),t=o!==void 0&&(e==null||e===!1),p=u("mu-toggle",s==="soft"&&"mu-toggle-soft",g==="pill"&&"mu-toggle-pill",t&&"mu-toggle-icon","mu-base",`mu-s-${m}`,"mu-focus");return y(f,{ref:r,...n,className:c(p,a),children:[o,t?null:d("span",{className:"mu-toggle-label",children:e})]})});export{N as Toggle};
+//# sourceMappingURL=index.js.map

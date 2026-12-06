@@ -1,0 +1,66 @@
+import type { Block } from '../model.js';
+import { type ContentSource, type InlineNode, type Range } from './ast.js';
+export interface Segment {
+    /** Range in the block's text. */
+    readonly from: number;
+    readonly to: number;
+    /** Range in the source text. */
+    readonly srcFrom: number;
+    readonly srcTo: number;
+    /** True when the text was written as such, offset for offset. */
+    readonly linear: boolean;
+    /** For a line break: where its next line starts in the source. An offset from there maps after the break, not before it. */
+    readonly nextLine?: number;
+}
+/** Where each 1-based line of a text starts, and where it ends before its line ending. A byte order mark is not on line 1. */
+export interface LineTable {
+    readonly starts: readonly number[];
+    readonly ends: readonly number[];
+}
+export declare function lineTable(text: string): LineTable;
+/** What lowering needs to record source maps: the line table and, per block, the map. */
+export interface LowerContext {
+    readonly lines: LineTable;
+    readonly maps: WeakMap<Block, readonly Segment[]>;
+}
+/** One segment: the text `[from, to)` is the source `[srcFrom, srcTo)`, written as such. */
+export declare function identitySegment(from: number, to: number, srcFrom: number): Segment;
+/**
+ * Builds the segments of one leaf block from the ranges of its inline nodes,
+ * which count from the leaf content's start (see `ContentSource`).
+ */
+export declare class SegmentBuilder {
+    private readonly content;
+    private readonly table;
+    readonly segments: Segment[];
+    /** How much of the block's text is recorded so far. */
+    private at;
+    constructor(content: ContentSource, table: LineTable);
+    /** Records where the next `length` characters of the block's text, lowered from `node`, were written. A node without a position (not from the parser) is syntax to the map. */
+    record(node: InlineNode, length: number): void;
+    /** The text from `modelFrom` was written as the content's `[from, to)`: one segment per source line, the line endings and tab padding atomic. */
+    linear(modelFrom: number, from: number, to: number): void;
+    /** The text `[modelFrom, modelTo)` stands for the content's `[from, to)` as a whole. */
+    atomic(modelFrom: number, modelTo: number, from: number, to: number): void;
+    /** The source offset of a content offset: a line ending maps to the end of its line. */
+    source(offset: number): number;
+    /** The index of the content line holding content offset `o`: the last one starting at or before it. */
+    private lineIndex;
+    private push;
+}
+/** The source ranges of the content's `[from, to)`, one per line it spans, without line endings or the lines' prefixes. */
+export declare function sourcePieces(content: ContentSource, table: LineTable, from: number, to: number): Range[];
+/**
+ * The source offset for an offset in the block's text. Between two segments
+ * (text whose nodes were made elsewhere than by the parser) the offset goes
+ * to the next segment's source; at the end of a segment it stays before any
+ * syntax that follows.
+ */
+export declare function toSource(segments: readonly Segment[], offset: number): number;
+/**
+ * The offset in the block's text for a source offset. On syntax, the offset
+ * goes to the text after it; inside something atomic, before it.
+ */
+export declare function fromSource(segments: readonly Segment[], offset: number): number;
+/** The source range the block's text covers, from its first segment to its last; null for a block with no map. */
+export declare function sourceSpan(segments: readonly Segment[] | null | undefined): Range | null;

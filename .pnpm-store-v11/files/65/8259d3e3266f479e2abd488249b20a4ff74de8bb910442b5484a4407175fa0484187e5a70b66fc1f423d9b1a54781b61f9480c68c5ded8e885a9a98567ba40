@@ -1,0 +1,3 @@
+'use client';
+import{Checkbox as o}from"@base-ui/react/checkbox";import{Check as n,Minus as p}from"lucide-react";import{forwardRef as h}from"react";import{withClass as f}from"../../internal/class-name.js";import{useSize as x}from"../../internal/size.js";import{jsx as e}from"react/jsx-runtime";var z=h(function({size:r,className:s,...t},i){let c=x(r);return e(o.Root,{ref:i,...t,className:f(`mu-checkbox mu-s-${c} mu-focus`,s),children:e(o.Indicator,{className:"mu-checkbox-indicator",render:(a,m)=>e("span",{...a,children:m.indeterminate?e(p,{"aria-hidden":!0}):e(n,{"aria-hidden":!0})})})})});export{z as Checkbox};
+//# sourceMappingURL=index.js.map

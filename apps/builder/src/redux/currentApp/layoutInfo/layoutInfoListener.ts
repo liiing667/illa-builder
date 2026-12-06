@@ -265,6 +265,8 @@ export function setupLayoutInfoListeners(
         componentsActions.deleteTargetPageSectionReducer,
         componentsActions.addPageNodeWithSortOrderReducer,
         componentsActions.deletePageNodeReducer,
+        componentsActions.deletePageBatchReducer,
+        componentsActions.restorePageBatchReducer,
         componentsActions.addSectionViewReducer,
         componentsActions.addSectionViewConfigByConfigReducer,
         componentsActions.deleteSectionViewReducer,

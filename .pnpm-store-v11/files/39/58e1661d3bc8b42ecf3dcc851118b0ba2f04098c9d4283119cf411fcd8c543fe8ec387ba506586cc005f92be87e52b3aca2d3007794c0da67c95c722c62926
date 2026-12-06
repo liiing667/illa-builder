@@ -1,0 +1,15 @@
+import { ToggleGroup as BaseToggleGroup } from '@base-ui/react/toggle-group';
+import { type ReactNode } from 'react';
+import type { Size } from '../../types.js';
+export interface ToggleGroupProps extends BaseToggleGroup.Props {
+    size?: Size;
+    /** Fills its container's width and gives every Toggle an equal share. Icon-only Toggles keep their size. */
+    fullWidth?: boolean;
+    children?: ReactNode;
+}
+/**
+ * A row of Toggles. With `multiple` it is a toolbar of independent on/off
+ * toggles. Without it, one choice among peers: a well with one selected key,
+ * the same control as Tabs.
+ */
+export declare const ToggleGroup: import("react").ForwardRefExoticComponent<Omit<ToggleGroupProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;

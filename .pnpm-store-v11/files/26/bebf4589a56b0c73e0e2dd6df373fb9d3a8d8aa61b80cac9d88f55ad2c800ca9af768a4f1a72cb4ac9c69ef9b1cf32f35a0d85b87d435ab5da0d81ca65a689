@@ -1,0 +1,6 @@
+import { recommendedConfig } from './rulesets/recommended.js';
+import { strictConfig } from './rulesets/strict.js';
+export default recommendedConfig;
+export const recommended = recommendedConfig;
+export const strict = strictConfig;
+//# sourceMappingURL=index.js.map

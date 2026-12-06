@@ -67,7 +67,14 @@ export const Shortcut: FC<{ children: ReactNode }> = ({ children }) => {
 
   const showDeleteDialog = (
     displayName: string[],
-    type?: "widget" | "page" | "action" | "subpage" | "pageView" | "globalData",
+    type?:
+      | "widget"
+      | "page"
+      | "pages"
+      | "action"
+      | "subpage"
+      | "pageView"
+      | "globalData",
     options?: Record<string, any>,
   ) => {
     const modal = createModal()
@@ -103,6 +110,18 @@ export const Shortcut: FC<{ children: ReactNode }> = ({ children }) => {
                 componentsActions.deletePageNodeReducer({
                   displayName: displayName[0],
                   originPageSortedKey: options?.originPageSortedKey || [],
+                }),
+              )
+              break
+            }
+            case "pages": {
+              trackInEditor(ILLA_MIXPANEL_EVENT_TYPE.CLICK, {
+                element: "delete_page_modal_delete",
+                parameter2: "batch",
+              })
+              dispatch(
+                componentsActions.deletePageBatchReducer({
+                  pageNames: displayName,
                 }),
               )
               break

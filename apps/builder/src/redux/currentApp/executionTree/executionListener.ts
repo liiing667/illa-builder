@@ -163,6 +163,8 @@ export function setupExecutionListeners(
         componentsActions.updateRootNodePropsReducer,
         componentsActions.updateTargetPageLayoutReducer,
         componentsActions.deletePageNodeReducer,
+        componentsActions.deletePageBatchReducer,
+        componentsActions.restorePageBatchReducer,
         componentsActions.addSectionViewReducer,
         componentsActions.addSectionViewConfigByConfigReducer,
         componentsActions.deleteSectionViewReducer,

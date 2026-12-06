@@ -1,0 +1,28 @@
+import type { Editor } from '../editor.js';
+import type { Extension } from '../extension.js';
+import type { Position } from '../model.js';
+export interface FileHandlerOptions {
+    /**
+     * Which files to take: MIME types or patterns such as `image/*`, or a test
+     * function. Default: every file.
+     */
+    accept?: readonly string[] | ((file: File) => boolean);
+    /**
+     * Pasted files. Called only when the clipboard has no plain text, so
+     * copying text from a page that also puts an image on the clipboard still
+     * pastes the text.
+     */
+    onPaste?: (ctx: {
+        editor: Editor;
+        files: File[];
+        event: ClipboardEvent;
+    }) => void;
+    /** Dropped files, with the document position they were dropped at (null outside text). */
+    onDrop?: (ctx: {
+        editor: Editor;
+        files: File[];
+        event: DragEvent;
+        position: Position | null;
+    }) => void;
+}
+export declare function fileHandler(options: FileHandlerOptions): Extension;

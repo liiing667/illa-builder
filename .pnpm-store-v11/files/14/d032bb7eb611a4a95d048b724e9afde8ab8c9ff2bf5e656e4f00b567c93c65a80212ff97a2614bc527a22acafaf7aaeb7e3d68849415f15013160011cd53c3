@@ -1,0 +1,32 @@
+import tsParser from '@typescript-eslint/parser';
+import tseslint from 'typescript-eslint';
+export const strictConfig = [
+    {
+        languageOptions: {
+            parser: tsParser,
+            parserOptions: {
+                projectService: {
+                    allowDefaultProject: ['eslint.config.mjs'],
+                },
+                tsconfigRootDir: import.meta.dirname,
+                sourceType: 'module',
+            },
+        },
+        files: ['**/*.cts', '**/*.mts', '**/*.ts', '**/*.tsx'],
+        rules: {
+            eqeqeq: 'error',
+            // Future TS-specific rules go here
+        },
+    },
+    {
+        files: ['**/*.cjs', '**/*.mjs', '**/*.js', '**/*.jsx'],
+        ...tseslint.configs.disableTypeChecked,
+        rules: {
+            eqeqeq: 'error',
+        },
+    },
+    {
+        ignores: [],
+    },
+];
+//# sourceMappingURL=strict.js.map

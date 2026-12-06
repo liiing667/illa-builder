@@ -1,0 +1,8 @@
+import type { RefObject } from "react";
+export type WordWrap = {
+    readonly codeBlockRef: RefObject<HTMLPreElement | null>;
+    readonly isEnabled: boolean;
+    readonly isCodeScrollable: boolean;
+    readonly toggle: () => void;
+};
+export declare function useCodeWordWrap(): WordWrap;

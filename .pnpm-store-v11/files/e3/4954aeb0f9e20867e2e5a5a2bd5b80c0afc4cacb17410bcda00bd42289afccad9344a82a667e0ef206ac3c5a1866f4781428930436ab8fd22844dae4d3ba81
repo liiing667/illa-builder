@@ -1,0 +1,19 @@
+import { Field as BaseField } from '@base-ui/react/field';
+import type { Size } from '../../types.js';
+export interface TextareaProps extends Omit<BaseField.Control.Props, 'size' | 'render'> {
+    size?: Exclude<Size, 'xs'>;
+    /** Visible lines before it scrolls. Default 3. */
+    rows?: number;
+}
+export interface TextareaClassesOptions {
+    size?: Exclude<Size, 'xs'>;
+}
+/**
+ * The classes that make an element look like a Textarea. Use them on an app's
+ * own multi-line field, such as a content-editable editor: focus shows the
+ * ring, and `aria-invalid="true"` or `aria-disabled="true"` show those states.
+ * See docs/custom-components.md.
+ */
+export declare function textareaClasses({ size }?: TextareaClassesOptions): string;
+/** A few lines of plain text. Looks like Input. */
+export declare const Textarea: import("react").ForwardRefExoticComponent<Omit<TextareaProps, "ref"> & import("react").RefAttributes<HTMLTextAreaElement>>;

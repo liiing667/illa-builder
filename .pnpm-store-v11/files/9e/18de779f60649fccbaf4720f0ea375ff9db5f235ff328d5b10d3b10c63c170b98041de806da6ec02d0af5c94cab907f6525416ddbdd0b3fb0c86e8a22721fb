@@ -1,0 +1,46 @@
+import type { Editor } from '../editor.js';
+/** A link in the document and its element. */
+export interface LinkTarget {
+    readonly el: HTMLAnchorElement;
+    /** The URL as written in the Markdown. */
+    readonly href: string;
+}
+export declare class LinkCard {
+    private readonly editor;
+    private readonly actions;
+    private readonly popup;
+    private readonly url;
+    private readonly copyButton;
+    private target;
+    /** What shows the card: the pointer on a link, or the caret in one. The pointer wins. */
+    private hovered;
+    private caret;
+    private showTimer;
+    private hideTimer;
+    private copiedTimer;
+    private readonly cleanup;
+    constructor(editor: Editor, actions: {
+        open: (target: LinkTarget, event: MouseEvent) => void;
+        edit: (target: LinkTarget) => void;
+        remove: (target: LinkTarget) => void;
+        /** The link of `el`, or null when it is not a link of the document. */
+        targetOf: (el: HTMLAnchorElement) => LinkTarget | null;
+    });
+    get isOpen(): boolean;
+    contains(node: Node): boolean;
+    /** Sets the link with the caret (null for none) and shows or hides the card to match. */
+    setCaret(target: LinkTarget | null): void;
+    /** Places the card under its link again, after scrolling or a layout change. */
+    reposition(): void;
+    hide(): void;
+    destroy(): void;
+    private onOver;
+    private onOut;
+    private render;
+    private place;
+    private copy;
+    private showCopied;
+    private scheduleHide;
+    private cancelHide;
+    private clearTimers;
+}

@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../../src/components/spinner/index.tsx"],
+  "sourcesContent": ["import { mergeProps } from '@base-ui/react/merge-props';\nimport { useRender } from '@base-ui/react/use-render';\nimport { forwardRef } from 'react';\nimport { useSize } from '../../internal/size';\nimport type { Size } from '../../types';\n\nexport interface SpinnerProps extends useRender.ComponentProps<'span'> {\n  /** 12, 14 or 16px. Defaults to the surrounding component's size, else md. */\n  size?: Size;\n  /** What is loading, for screen readers. */\n  label?: string;\n}\n\n/** A ring that turns while something short is in progress. */\nexport const Spinner = forwardRef<HTMLSpanElement, SpinnerProps>(function Spinner({ size, label = 'Loading', render, ...props }, ref) {\n  const resolved = useSize(size);\n  return useRender({\n    defaultTagName: 'span',\n    render,\n    ref,\n    props: mergeProps<'span'>({ className: `mu-spinner mu-s-${resolved}`, role: 'status', 'aria-label': label }, props),\n  });\n});\n"],
+  "mappings": ";AAAA,OAAS,cAAAA,MAAkB,6BAC3B,OAAS,aAAAC,MAAiB,4BAC1B,OAAS,cAAAC,MAAkB,QAC3B,OAAS,WAAAC,MAAe,yBAWjB,IAAMC,EAAUF,EAA0C,SAAiB,CAAE,KAAAG,EAAM,MAAAC,EAAQ,UAAW,OAAAC,EAAQ,GAAGC,CAAM,EAAGC,EAAK,CACpI,IAAMC,EAAWP,EAAQE,CAAI,EAC7B,OAAOJ,EAAU,CACf,eAAgB,OAChB,OAAAM,EACA,IAAAE,EACA,MAAOT,EAAmB,CAAE,UAAW,mBAAmBU,CAAQ,GAAI,KAAM,SAAU,aAAcJ,CAAM,EAAGE,CAAK,CACpH,CAAC,CACH,CAAC",
+  "names": ["mergeProps", "useRender", "forwardRef", "useSize", "Spinner", "size", "label", "render", "props", "ref", "resolved"]
+}

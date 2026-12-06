@@ -1,0 +1,57 @@
+import { Editor, type EditorOptions, type SuggestionState } from '@usememos/editor';
+import { type CSSProperties } from 'react';
+export type { Editor, SuggestionState } from '@usememos/editor';
+/** Constructor options that the React components take as props. */
+type EditorProps = Pick<EditorOptions, 'markdown' | 'extensions' | 'placeholder' | 'mode' | 'smartLists' | 'sourceHighlighting' | 'editable' | 'taskToggle' | 'autofocus' | 'attributes' | 'resolveUrl' | 'referrerPolicy' | 'sanitizeHtml' | 'headingIds' | 'onLinkClick' | 'theme' | 'toolbar' | 'linkCard' | 'slashMenu' | 'slashHint' | 'labels' | 'icons'>;
+export interface MarkdownEditorProps extends EditorProps {
+    /** Markdown. The editor updates only when this is not a value it emitted itself. */
+    value?: string;
+    /** Initial Markdown for uncontrolled use. */
+    defaultValue?: string;
+    /** Called after document changes, at most once per animation frame. */
+    onChange?: (markdown: string) => void;
+    /** Called on Mod+Enter or Ctrl+Enter with the current Markdown. */
+    onSubmit?: (markdown: string) => void;
+    onFocus?: () => void;
+    onBlur?: () => void;
+    className?: string;
+    style?: CSSProperties;
+}
+/**
+ * The editor as a controlled React component. A `ref` gives the core `Editor`.
+ *
+ * `placeholder`, `mode`, `editable`, `taskToggle`, `attributes`, `resolveUrl`, `onLinkClick` and `theme` update live.
+ * A change to the names in `extensions` recreates the editor, keeping its
+ * Markdown; with the same names, the callbacks of `suggestion()` extensions
+ * (`items`, `command`, `match`, `allow`) update live. Other props are read
+ * when the editor is created; change the component's `key` to apply new values.
+ *
+ * A `value` that arrives while an input method is composing text is applied
+ * when the composition ends, so it does not break the composition.
+ */
+export declare const MarkdownEditor: import("react").ForwardRefExoticComponent<MarkdownEditorProps & import("react").RefAttributes<Editor | null>>;
+/**
+ * Creates an editor for the lifetime of the component, or until a value in
+ * `deps` changes. Returns null until the editor exists. Pair it with
+ * `<EditorContent editor={editor} />`, which shows it.
+ *
+ * Callbacks in `options` are read when called, so they may change between
+ * renders without recreating the editor. So do the callbacks of
+ * `suggestion()` extensions, matched by name.
+ */
+export declare function useEditor(options: Omit<EditorOptions, 'element'>, deps?: readonly unknown[]): Editor | null;
+/**
+ * The open autocomplete popup of `editor`, or of its suggestion `name`, and
+ * a re-render on each change. With `render: false` on a suggestion, draw your
+ * own popup from it: put it at `state.anchorRect()`, give the listbox
+ * `id={state.listboxId}` and each option `id={state.optionId(i)}`, highlight
+ * `state.active`, and call `editor.suggestion.accept(i)` on click.
+ */
+export declare function useSuggestion(editor: Editor | null, name?: string): SuggestionState | null;
+export interface EditorContentProps {
+    editor: Editor | null;
+    className?: string;
+    style?: CSSProperties;
+}
+/** Shows an editor created with `useEditor`. */
+export declare function EditorContent({ editor, className, style }: EditorContentProps): import("react/jsx-runtime").JSX.Element;

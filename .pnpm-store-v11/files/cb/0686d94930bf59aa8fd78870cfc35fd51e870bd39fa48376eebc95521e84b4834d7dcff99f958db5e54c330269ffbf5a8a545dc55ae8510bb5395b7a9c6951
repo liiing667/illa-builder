@@ -1,0 +1,600 @@
+import { buildTlsConnectOptions } from "./options.js";
+import { START_TUNNEL_PATH, performHandshake } from "./handshake.js";
+import { forwardedTail } from "./forwarded.js";
+import * as http2 from "node:http2";
+import { randomBytes } from "node:crypto";
+import * as net from "node:net";
+import * as tls from "node:tls";
+
+//#region src/endpoint/tunnel/connection.ts
+const CLIENT_DRAIN_SESSION_CLOSE_TIMEOUT_MS = 1e3;
+const TUNNEL_DRAINING_HEADER = "x-restate-tunnel-draining";
+const CROCKFORD_BASE32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+function encodeBase32(value, length) {
+	let out = "";
+	for (let i = 0; i < length; i++) {
+		out = CROCKFORD_BASE32.charAt(Number(value & 31n)) + out;
+		value >>= 5n;
+	}
+	return out;
+}
+function newTunnelConnectionId() {
+	let random = 0n;
+	for (const byte of randomBytes(10)) random = random << 8n | BigInt(byte);
+	return `${encodeBase32(BigInt(Date.now()), 10)}${encodeBase32(random, 16)}`;
+}
+function formatIdentity(workerId, connectionId) {
+	return `worker_id=${workerId} connection_id=${connectionId}`;
+}
+function targetLabel(target) {
+	return `${target.host}:${target.port}`;
+}
+function formatConnectionOutcome(outcome) {
+	switch (outcome.kind) {
+		case "served": return `served uptimeMs=${outcome.uptimeMs}`;
+		case "drained": return `drained uptimeMs=${outcome.uptimeMs}`;
+		case "retryable": return `retryable reason=${outcome.reason}`;
+		case "fatal": return `fatal reason=${outcome.reason}`;
+	}
+}
+function formatSettings(settings) {
+	const entries = Object.entries(settings).filter(([, value]) => value !== void 0);
+	if (entries.length === 0) return "{}";
+	return `{${entries.map(([key, value]) => `${key}=${String(value)}`).join(", ")}}`;
+}
+function pathWithoutQuery(url) {
+	if (url === void 0) return "?";
+	const queryStart = url.indexOf("?");
+	return queryStart === -1 ? url : url.slice(0, queryStart);
+}
+function endInternalError(res) {
+	try {
+		if (!res.headersSent) res.writeHead(500);
+		if (!res.writableEnded) res.end("tunnel: SDK handler error");
+	} catch {}
+}
+/** Classify an incoming h2 request. Control paths are cloud-originated and
+* arrive UNPREFIXED (before any destination-prefix stripping). */
+function classifyRequest(req) {
+	const rawPath = (req.url ?? "").split("?")[0];
+	if (req.method === "GET" && rawPath === START_TUNNEL_PATH) return { kind: "start-tunnel" };
+	if (rawPath === "/_/health") return { kind: "health" };
+	if (rawPath === "/_/drain-tunnel") return { kind: "drain" };
+	return { kind: "forwarded" };
+}
+/** Resolves a connection attempt's outcome exactly once. */
+var Completion = class {
+	done = false;
+	resolveFn;
+	promise = new Promise((resolve) => {
+		this.resolveFn = resolve;
+	});
+	get settled() {
+		return this.done;
+	}
+	/** Resolve once; returns false if it was already resolved. */
+	resolve(outcome) {
+		if (this.done) return false;
+		this.done = true;
+		this.resolveFn(outcome);
+		return true;
+	}
+};
+/**
+* Liveness watchdog: periodic h2 PING; `pingMaxMissed` consecutive misses mean
+* the connection is half-open (the OS may never surface it), so `onDead` fires.
+* Owns its own timer/miss state so the connection doesn't have to.
+*/
+var Watchdog = class {
+	interval;
+	missed = 0;
+	constructor(session, opts, onDead) {
+		this.session = session;
+		this.opts = opts;
+		this.onDead = onDead;
+	}
+	start() {
+		this.interval = setInterval(() => this.beat(), this.opts.pingIntervalMs);
+		this.interval.unref();
+	}
+	stop() {
+		if (this.interval !== void 0) clearInterval(this.interval);
+	}
+	beat() {
+		if (this.session.destroyed) return;
+		let acked = false;
+		try {
+			this.session.ping((err) => {
+				if (err === null) {
+					acked = true;
+					this.missed = 0;
+				}
+			});
+		} catch {
+			return;
+		}
+		setTimeout(() => {
+			if (acked || this.session.destroyed) return;
+			this.missed++;
+			if (this.missed >= this.opts.pingMaxMissed) this.onDead();
+		}, this.opts.pingTimeoutMs).unref();
+	}
+};
+/**
+* The dial stage: connect TCP (+ TLS), bounded by `connectTimeoutMs` and the
+* slot abort, and require ALPN to have negotiated h2. Owns the socket until it
+* either hands it back connected or destroys it on failure — so all of the
+* connect-phase timer/listener state stays local here.
+*/
+function dial(target, deps, plaintext, signal, connectionId) {
+	const log = deps.opts.logger;
+	const identity = formatIdentity(deps.opts.tunnelWorkerId, connectionId);
+	const tlsOptions = plaintext ? void 0 : buildTlsConnectOptions(deps.opts.tls, target.servername);
+	const socket = plaintext ? net.connect({
+		host: target.host,
+		port: target.port
+	}) : tls.connect({
+		host: target.host,
+		port: target.port,
+		...tlsOptions
+	});
+	return new Promise((resolve) => {
+		let done = false;
+		const label = targetLabel(target);
+		const onError = (err) => fail(`socket error: ${err.message}`);
+		const onAbort = () => fail("tunnel closed");
+		const timer = setTimeout(() => fail(`connect timeout after ${deps.opts.connectTimeoutMs}ms`), deps.opts.connectTimeoutMs);
+		timer.unref();
+		const cleanup = () => {
+			clearTimeout(timer);
+			signal.removeEventListener("abort", onAbort);
+			socket.removeListener("error", onError);
+		};
+		function fail(reason) {
+			if (done) return;
+			done = true;
+			cleanup();
+			log(`tunnel: failed to connect to ${label}: ${reason} (${identity})`, "warn");
+			socket.destroy();
+			resolve({
+				ok: false,
+				outcome: {
+					kind: "retryable",
+					reason
+				}
+			});
+		}
+		signal.addEventListener("abort", onAbort, { once: true });
+		socket.on("error", onError);
+		socket.once(plaintext ? "connect" : "secureConnect", () => {
+			if (done) return;
+			socket.setNoDelay(true);
+			const alpn = plaintext ? "plaintext" : `tls alpn=${JSON.stringify(socket.alpnProtocol)}`;
+			if (!plaintext && socket.alpnProtocol !== "h2") {
+				fail("tunnel server did not negotiate h2 ALPN — it predates standard-h2 control traffic and cannot serve this client");
+				return;
+			}
+			done = true;
+			cleanup();
+			log(`tunnel: connected socket to ${label} (${alpn}, ${identity})`);
+			resolve({
+				ok: true,
+				socket
+			});
+		});
+	});
+}
+/**
+* Run one connection attempt. Resolves (never rejects) with the outcome
+* when the connection ends; `slotSignal` aborts the attempt at any phase.
+*/
+function runConnection(target, slotSignal, deps) {
+	let authToken;
+	try {
+		authToken = deps.opts.authToken();
+	} catch (err) {
+		return Promise.resolve({
+			kind: "retryable",
+			reason: `auth token unavailable: ${err instanceof Error ? err.message : String(err)}`
+		});
+	}
+	return new ConnectionAttempt(target, slotSignal, deps, authToken).run();
+}
+var ConnectionAttempt = class {
+	state = { kind: "connecting" };
+	completion = new Completion();
+	/** Lifetime-scoped: destroyed on teardown in any phase, handed to the
+	* registry on a server drain. */
+	socket;
+	plaintext;
+	log;
+	connectionId = newTunnelConnectionId();
+	constructor(target, slotSignal, deps, authToken) {
+		this.target = target;
+		this.slotSignal = slotSignal;
+		this.deps = deps;
+		this.authToken = authToken;
+		this.log = deps.opts.logger;
+		this.plaintext = target.plaintext ?? deps.opts.tls === false;
+	}
+	get identity() {
+		return {
+			workerId: this.deps.opts.tunnelWorkerId,
+			connectionId: this.connectionId,
+			target: targetLabel(this.target)
+		};
+	}
+	identityLog() {
+		return formatIdentity(this.deps.opts.tunnelWorkerId, this.connectionId);
+	}
+	logWithIdentity(message) {
+		this.log(`${message} (${this.identityLog()})`);
+	}
+	run() {
+		this.deps.activeConnections.add(this);
+		this.drive();
+		return this.completion.promise;
+	}
+	/** Stage pipeline: dial → establish (role-flip). The remaining stages
+	* (handshake, serve) are event-driven from the h2 server's request handler. */
+	async drive() {
+		const dialed = await dial(this.target, this.deps, this.plaintext, this.slotSignal, this.connectionId);
+		if (this.completion.settled) {
+			if (dialed.ok) dialed.socket.destroy();
+			this.deps.activeConnections.delete(this);
+			return;
+		}
+		if (!dialed.ok) {
+			this.settle(dialed.outcome);
+			return;
+		}
+		this.socket = dialed.socket;
+		this.deps.activeSockets.add(dialed.socket);
+		this.slotSignal.addEventListener("abort", this.onAbort, { once: true });
+		dialed.socket.on("error", (err) => this.settle(this.endOutcome(`socket error: ${err.message}`), `socket error: ${err.message}`));
+		dialed.socket.on("close", () => this.settle(this.endOutcome("connection closed before handshake completed"), "socket closed"));
+		this.establish(dialed.socket);
+	}
+	get closed() {
+		return this.state.kind === "closed";
+	}
+	session() {
+		const s = this.state;
+		return s.kind === "handshaking" || s.kind === "serving" || s.kind === "draining" ? s.session : void 0;
+	}
+	get openedAt() {
+		const s = this.state;
+		return s.kind === "serving" || s.kind === "draining" ? s.openedAt : void 0;
+	}
+	uptimeMs() {
+		return this.openedAt === void 0 ? 0 : Date.now() - this.openedAt;
+	}
+	/** The end-of-connection outcome: "served" once established, else retryable. */
+	endOutcome(reason) {
+		return this.openedAt !== void 0 ? {
+			kind: "served",
+			uptimeMs: this.uptimeMs()
+		} : {
+			kind: "retryable",
+			reason
+		};
+	}
+	onAbort = () => this.settle({
+		kind: "retryable",
+		reason: "tunnel closed"
+	});
+	/** Stop the timers/monitors owned by the current phase. */
+	stopPhaseResources() {
+		const s = this.state;
+		if (s.kind === "handshaking") clearTimeout(s.firstRequestTimer);
+		else if (s.kind === "serving" || s.kind === "draining") s.watchdog.stop();
+	}
+	/** Detach from the engine registries and the slot-abort listener. */
+	deregister() {
+		this.slotSignal.removeEventListener("abort", this.onAbort);
+		this.deps.activeConnections.delete(this);
+		if (this.socket !== void 0) this.deps.activeSockets.delete(this.socket);
+	}
+	/**
+	* The single terminal path — resolve the outcome (once), destroy the
+	* session/socket, and move to `closed`. Idempotent. A server drain does NOT
+	* funnel through here for teardown: it detaches via {@link beginServerDrain}
+	* and lets the DrainingRegistry destroy the session later.
+	*/
+	settle(outcome, detail) {
+		if (this.closed) return;
+		const phase = this.state.kind;
+		const session = this.session();
+		this.stopPhaseResources();
+		this.deregister();
+		this.state = { kind: "closed" };
+		session?.destroy();
+		this.socket?.destroy();
+		const firstOutcome = this.completion.resolve(outcome);
+		this.logWithIdentity(`tunnel: connection to ${targetLabel(this.target)} closed (phase=${phase}, outcome=${formatConnectionOutcome(outcome)}${detail === void 0 ? "" : `, detail=${detail}`}${firstOutcome ? "" : ", already reported"})`);
+	}
+	closeSessionGracefully(session) {
+		return new Promise((resolve) => {
+			if (session.closed || session.destroyed) {
+				resolve();
+				return;
+			}
+			let done = false;
+			const finish = () => {
+				if (done) return;
+				done = true;
+				clearTimeout(timer);
+				resolve();
+			};
+			const timer = setTimeout(() => {
+				this.settle({
+					kind: "served",
+					uptimeMs: this.uptimeMs()
+				}, "session.close() timed out");
+				finish();
+			}, CLIENT_DRAIN_SESSION_CLOSE_TIMEOUT_MS);
+			timer.unref();
+			session.once("close", finish);
+			try {
+				session.close();
+			} catch {
+				this.settle(this.endOutcome("session close failed"), "session close failed");
+				finish();
+			}
+		});
+	}
+	sendClientDrainGoaway(session) {
+		if (session.closed || session.destroyed) return;
+		try {
+			session.goaway(http2.constants.NGHTTP2_NO_ERROR);
+			this.logWithIdentity(`tunnel: sent client-drain GOAWAY to ${targetLabel(this.target)}`);
+		} catch (err) {
+			this.logWithIdentity(`tunnel: failed to send client-drain GOAWAY to ${targetLabel(this.target)}: ${err instanceof Error ? err.message : String(err)}`);
+		}
+	}
+	establish(socket) {
+		this.logWithIdentity(`tunnel: connected to ${this.target.host}:${this.target.port}, starting handshake`);
+		const h2 = http2.createServer({
+			maxSessionMemory: this.deps.opts.maxSessionMemory,
+			settings: {
+				maxConcurrentStreams: this.deps.opts.maxConcurrentStreams,
+				initialWindowSize: 1024 * 1024,
+				maxFrameSize: 65536
+			}
+		}, (req, res) => this.handleRequest(req, res));
+		h2.on("session", (s) => {
+			this.logWithIdentity(`tunnel: h2 session established to ${targetLabel(this.target)} (localSettings=${formatSettings(s.localSettings)}, remoteSettings=${formatSettings(s.remoteSettings)})`);
+			s.on("localSettings", (settings) => this.logWithIdentity(`tunnel: h2 local settings acknowledged by ${targetLabel(this.target)}: ${formatSettings(settings)}`));
+			s.on("remoteSettings", (settings) => this.logWithIdentity(`tunnel: h2 remote settings from ${targetLabel(this.target)}: ${formatSettings(settings)}`));
+			if (this.state.kind === "connecting") {
+				const firstRequestTimer = setTimeout(() => {
+					if (this.state.kind === "handshaking" && this.state.handshake === void 0) this.settle({
+						kind: "retryable",
+						reason: "server never initiated /_/start-tunnel"
+					});
+				}, this.deps.opts.handshakeTimeoutMs);
+				firstRequestTimer.unref();
+				this.state = {
+					kind: "handshaking",
+					session: s,
+					firstRequestTimer,
+					handshake: void 0
+				};
+			}
+			try {
+				s.setLocalWindowSize?.(this.deps.opts.connectionWindowSize);
+			} catch {}
+			s.on("close", () => this.settle(this.endOutcome("session closed before handshake completed"), "session closed"));
+			s.on("error", (err) => this.settle(this.endOutcome(`session error: ${err.message}`), `session error: ${err.message}`));
+		});
+		h2.on("sessionError", (err) => this.settle(this.endOutcome(`session error: ${err.message}`), `session error: ${err.message}`));
+		h2.emit("connection", socket);
+	}
+	handleRequest(req, res) {
+		switch (classifyRequest(req).kind) {
+			case "health":
+				res.writeHead(200);
+				res.end();
+				return;
+			case "drain":
+				this.handleDrainRequest(res);
+				return;
+			case "start-tunnel":
+				if (this.state.kind === "handshaking" && this.state.handshake === void 0) this.startHandshake(req, res);
+				else this.notReady(res);
+				return;
+			case "forwarded":
+				this.handleForwarded(req, res);
+				return;
+		}
+	}
+	handleForwarded(req, res) {
+		if (this.state.kind === "serving" || this.state.kind === "draining") {
+			this.dispatchForwarded(req, res);
+			return;
+		}
+		if (this.state.kind === "handshaking" && this.state.handshake !== void 0) {
+			this.state.handshake.then(({ ok }) => {
+				if (this.closed || res.stream.destroyed) return;
+				try {
+					if (ok) this.dispatchForwarded(req, res);
+					else {
+						this.logWithIdentity(`tunnel: refused forwarded stream ${res.stream.id ?? "?"} before tunnel handshake completed`);
+						this.notReady(res);
+					}
+				} catch {}
+			});
+			return;
+		}
+		this.logWithIdentity(`tunnel: refused forwarded stream ${res.stream.id ?? "?"} before tunnel handshake completed`);
+		this.notReady(res);
+	}
+	notReady(res) {
+		res.writeHead(503, { [TUNNEL_DRAINING_HEADER]: "true" });
+		res.end("tunnel: not ready");
+	}
+	/** First stream: run the handshake; its outcome opens the gate. */
+	startHandshake(req, res) {
+		if (this.state.kind !== "handshaking") return;
+		clearTimeout(this.state.firstRequestTimer);
+		this.state.handshake = performHandshake(req, res, {
+			authToken: this.authToken,
+			environmentId: this.deps.opts.environmentId,
+			tunnelName: this.deps.opts.name,
+			tunnelWorkerId: this.deps.opts.tunnelWorkerId,
+			tunnelConnectionId: this.connectionId,
+			supportsDrain: this.deps.opts.supportsDrain,
+			supportsClientDrain: this.deps.opts.supportsClientDrain
+		}, this.deps.opts.handshakeTimeoutMs).then((outcome) => {
+			if (this.state.kind !== "handshaking") return { ok: false };
+			if (outcome.kind === "ok") {
+				const { session } = this.state;
+				const openedAt = Date.now();
+				const watchdog = this.startWatchdog(session);
+				this.state = this.deps.isShuttingDown() ? {
+					kind: "draining",
+					session,
+					openedAt,
+					trigger: "client",
+					watchdog
+				} : {
+					kind: "serving",
+					session,
+					openedAt,
+					watchdog
+				};
+				this.logWithIdentity(`tunnel: established (name=${outcome.info.tunnelName}, proxy=${outcome.info.proxyUrl})`);
+				this.deps.onEstablished(outcome.info, this.identity);
+				return { ok: true };
+			}
+			this.settle(outcome);
+			return { ok: false };
+		});
+	}
+	/** Strip the destination prefix and hand the stream to the SDK. */
+	dispatchForwarded(req, res) {
+		if (this.state.kind === "draining" && this.state.trigger === "client" || this.deps.isShuttingDown()) {
+			this.logWithIdentity(`tunnel: refused forwarded stream ${res.stream.id ?? "?"} during client drain`);
+			res.writeHead(503, { [TUNNEL_DRAINING_HEADER]: "true" });
+			res.end();
+			return;
+		}
+		const tail = forwardedTail(req.url ?? "");
+		if (tail === null) {
+			res.writeHead(400);
+			res.end("tunnel: malformed forwarded path");
+			return;
+		}
+		req.url = tail;
+		this.deps.inflightStarted();
+		res.stream.once("close", () => this.deps.inflightEnded());
+		res.stream.once("error", (err) => {
+			const streamId = res.stream.id ?? "?";
+			const logPath = pathWithoutQuery(req.url);
+			this.logWithIdentity(`tunnel: forwarded stream ${streamId} ${req.method ?? "?"} ${logPath} failed: ${err.message}`);
+		});
+		try {
+			this.deps.sdkHandler(req, res);
+		} catch (err) {
+			const streamId = res.stream.id ?? "?";
+			const logPath = pathWithoutQuery(req.url);
+			this.logWithIdentity(`tunnel: SDK handler threw for forwarded stream ${streamId} ${req.method ?? "?"} ${logPath}: ${err instanceof Error ? err.message : String(err)}`);
+			endInternalError(res);
+		}
+	}
+	handleDrainRequest(res) {
+		res.writeHead(200);
+		res.end();
+		this.logWithIdentity(`tunnel: received server drain notification from ${targetLabel(this.target)}`);
+		if (!this.deps.opts.supportsDrain) {
+			this.logWithIdentity("tunnel: received /_/drain-tunnel (drain not advertised) — acknowledging");
+			return;
+		}
+		if (this.state.kind === "serving") this.beginServerDrain();
+		else if (this.state.kind === "handshaking" && this.state.handshake !== void 0) this.state.handshake.then(({ ok }) => {
+			if (ok) this.beginServerDrain();
+		});
+	}
+	/**
+	* Server-initiated drain: detach the still-serving session to the
+	* DrainingRegistry and resolve `run()` so the slot dials a replacement. The
+	* detached session keeps serving its in-flight invocations under the
+	* registry's grace window — `run()` resolves now, the session closes later
+	* (its `close` handler then runs `settle()` → `closed`, a no-op resolve).
+	*/
+	beginServerDrain() {
+		if (this.state.kind !== "serving") return;
+		const { session, openedAt, watchdog } = this.state;
+		this.logWithIdentity("tunnel: server drain notification accepted — opening a replacement connection");
+		watchdog.stop();
+		this.deregister();
+		this.deps.draining.add(session, this.socket, this.deps.opts.drainGraceMs);
+		this.state = {
+			kind: "draining",
+			session,
+			openedAt,
+			trigger: "server",
+			watchdog
+		};
+		this.completion.resolve({
+			kind: "drained",
+			uptimeMs: this.uptimeMs()
+		});
+	}
+	/**
+	* Client-initiated drain: the engine is shutting this process down. Refuse
+	* new invocations and finish in-flight IN PLACE — no redial. The engine
+	* waits for in-flight to drain, then tears the connection down.
+	*/
+	beginClientDrain() {
+		const s = this.state;
+		switch (s.kind) {
+			case "serving":
+				this.state = {
+					kind: "draining",
+					session: s.session,
+					openedAt: s.openedAt,
+					trigger: "client",
+					watchdog: s.watchdog
+				};
+				this.sendClientDrainGoaway(s.session);
+				return;
+			case "connecting":
+			case "handshaking":
+				this.settle({
+					kind: "retryable",
+					reason: "shutting down"
+				});
+				return;
+			case "draining":
+			case "closed": return;
+		}
+	}
+	async finishClientDrain(opts) {
+		const s = this.state;
+		if (s.kind !== "draining" || s.trigger !== "client") return;
+		if (opts.force) {
+			this.settle({
+				kind: "served",
+				uptimeMs: this.uptimeMs()
+			}, "client drain grace expired");
+			return;
+		}
+		await this.closeSessionGracefully(s.session);
+	}
+	startWatchdog(session) {
+		const watchdog = new Watchdog(session, this.deps.opts, () => {
+			this.logWithIdentity("tunnel: pings missed — reconnecting");
+			this.settle({
+				kind: "served",
+				uptimeMs: this.uptimeMs()
+			}, "ping watchdog missed too many acknowledgements");
+		});
+		watchdog.start();
+		return watchdog;
+	}
+};
+
+//#endregion
+export { runConnection };
+//# sourceMappingURL=connection.js.map

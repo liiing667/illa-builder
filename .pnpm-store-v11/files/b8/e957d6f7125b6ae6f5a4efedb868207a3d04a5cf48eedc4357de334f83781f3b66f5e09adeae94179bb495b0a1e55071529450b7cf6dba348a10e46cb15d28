@@ -1,0 +1,5 @@
+import { recommendedConfig } from './rulesets/recommended.js';
+export default recommendedConfig;
+export declare const recommended: import("eslint").Linter.Config<import("@eslint/core", { with: { "resolution-mode": "require" } }).RulesConfig>[];
+export declare const strict: import("eslint").Linter.Config<import("@eslint/core", { with: { "resolution-mode": "require" } }).RulesConfig>[];
+//# sourceMappingURL=index.d.ts.map

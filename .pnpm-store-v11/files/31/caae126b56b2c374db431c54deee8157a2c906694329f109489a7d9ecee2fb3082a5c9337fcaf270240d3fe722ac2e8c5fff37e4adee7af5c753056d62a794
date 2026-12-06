@@ -1,0 +1,54 @@
+import { type Block, type Doc, type QuoteKind } from '../model.js';
+import { type Segment } from './sourceMap.js';
+import { type MarkdownOptions } from './options.js';
+export interface SourceGroup {
+    /** Position among the groups of the source. */
+    readonly index: number;
+    /** Source range: from the start of the first line to the end of the last line, without its line ending. */
+    readonly from: number;
+    readonly to: number;
+    /** The blocks the source lowered to, in order. */
+    readonly blocks: readonly Block[];
+    /**
+     * The source may continue into whatever follows it (a code fence or HTML
+     * block without its closing line). It is then kept only at the end.
+     */
+    readonly open: boolean;
+    /** For a block quote: the source of each block it holds, so an edit to one keeps the others as written. */
+    readonly quote?: QuoteSource;
+}
+/**
+ * The parts of a quote's source: its kind, and the children of the
+ * blockquote in order, each with its source lines (quote markers included,
+ * trailing blank quote lines left out) and the blocks it became. The text
+ * before the first child, a callout's marker line among it, and the text
+ * after the last are the group's lead and tail.
+ */
+export interface QuoteSource {
+    readonly kind: QuoteKind;
+    readonly children: readonly QuoteChild[];
+}
+export interface QuoteChild {
+    readonly from: number;
+    readonly to: number;
+    readonly blocks: readonly Block[];
+}
+export interface MarkdownSource {
+    readonly text: string;
+    readonly groups: readonly SourceGroup[];
+    /** The group of each loaded block. An edited block is a new object and is not in the map. */
+    readonly groupOf: WeakMap<Block, SourceGroup>;
+    /** Source of every link reference definition, so a kept block's reference links keep working. */
+    readonly definitions: readonly string[];
+    /** Where each loaded block's text is in `text` (see `sourceMap.ts`). Tables and blocks with no text have none. */
+    readonly mapOf: WeakMap<Block, readonly Segment[]>;
+}
+/**
+ * Parses Markdown and remembers its source, for `serializeMarkdown(doc, { source })`.
+ * `maps` false skips the source maps, for a caller that keeps only the document.
+ */
+export declare function loadMarkdown(text: string, options?: MarkdownOptions, maps?: boolean): {
+    doc: Doc;
+    source: MarkdownSource;
+};
+export declare function saveWithSource(blocks: readonly Block[], source: MarkdownSource, options?: MarkdownOptions): string;

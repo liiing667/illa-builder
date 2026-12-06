@@ -1,0 +1,187 @@
+"use strict";
+/* ============================================================================
+ * Copyright (c) Palo Alto Networks
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ * ========================================================================== */
+var __createBinding =
+  (this && this.__createBinding) ||
+  (Object.create
+    ? function (o, m, k, k2) {
+        if (k2 === undefined) k2 = k;
+        var desc = Object.getOwnPropertyDescriptor(m, k);
+        if (
+          !desc ||
+          ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)
+        ) {
+          desc = {
+            enumerable: true,
+            get: function () {
+              return m[k];
+            },
+          };
+        }
+        Object.defineProperty(o, k2, desc);
+      }
+    : function (o, m, k, k2) {
+        if (k2 === undefined) k2 = k;
+        o[k2] = m[k];
+      });
+var __setModuleDefault =
+  (this && this.__setModuleDefault) ||
+  (Object.create
+    ? function (o, v) {
+        Object.defineProperty(o, "default", { enumerable: true, value: v });
+      }
+    : function (o, v) {
+        o["default"] = v;
+      });
+var __importStar =
+  (this && this.__importStar) ||
+  (function () {
+    var ownKeys = function (o) {
+      ownKeys =
+        Object.getOwnPropertyNames ||
+        function (o) {
+          var ar = [];
+          for (var k in o)
+            if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+          return ar;
+        };
+      return ownKeys(o);
+    };
+    return function (mod) {
+      if (mod && mod.__esModule) return mod;
+      var result = {};
+      if (mod != null)
+        for (var k = ownKeys(mod), i = 0; i < k.length; i++)
+          if (k[i] !== "default") __createBinding(result, mod, k[i]);
+      __setModuleDefault(result, mod);
+      return result;
+    };
+  })();
+var __importDefault =
+  (this && this.__importDefault) ||
+  function (mod) {
+    return mod && mod.__esModule ? mod : { default: mod };
+  };
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.SchemaDepthProvider =
+  exports.SchemaExpansionProvider =
+  exports.SCHEMA_EXPANSION_STORAGE_KEY =
+    void 0;
+exports.normalizeLevel = normalizeLevel;
+exports.useSchemaExpansion = useSchemaExpansion;
+exports.useSchemaDepth = useSchemaDepth;
+const react_1 = __importStar(require("react"));
+const useDocusaurusContext_1 = __importDefault(
+  require("@docusaurus/useDocusaurusContext")
+);
+exports.SCHEMA_EXPANSION_STORAGE_KEY =
+  "docusaurus-openapi-schema-expansion-level";
+const DEFAULT_CONFIG = {
+  enabled: false,
+  defaultLevel: 0,
+  max: 4,
+  persist: true,
+};
+const SchemaExpansionContext = (0, react_1.createContext)({
+  config: DEFAULT_CONFIG,
+  level: 0,
+  setLevel: () => {},
+});
+const SchemaDepthContext = (0, react_1.createContext)(0);
+function normalizeLevel(value) {
+  if (value === "all") return Infinity;
+  if (typeof value === "number" && Number.isFinite(value) && value >= 0) {
+    return Math.floor(value);
+  }
+  return 0;
+}
+function readConfig(themeConfig) {
+  const raw = themeConfig?.api?.schemaExpansion;
+  if (!raw) return DEFAULT_CONFIG;
+  const enabled = raw.enabled ?? false;
+  return {
+    enabled,
+    defaultLevel: normalizeLevel(raw.default),
+    max: typeof raw.max === "number" && raw.max > 0 ? Math.floor(raw.max) : 4,
+    // Persistence only matters when the reader can change the level via the
+    // UI control. When the control is hidden, fall back to the configured
+    // default on every visit so it isn't shadowed by a stale localStorage
+    // value from a session where the control used to be enabled.
+    persist: enabled ? (raw.persist ?? true) : false,
+  };
+}
+function readPersistedLevel() {
+  if (typeof window === "undefined") return undefined;
+  try {
+    const stored = window.localStorage.getItem(
+      exports.SCHEMA_EXPANSION_STORAGE_KEY
+    );
+    if (stored === null) return undefined;
+    if (stored === "all") return Infinity;
+    const parsed = parseInt(stored, 10);
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+function writePersistedLevel(level) {
+  if (typeof window === "undefined") return;
+  try {
+    const value = level === Infinity ? "all" : String(level);
+    window.localStorage.setItem(exports.SCHEMA_EXPANSION_STORAGE_KEY, value);
+  } catch {
+    // ignore quota / disabled storage
+  }
+}
+const SchemaExpansionProvider = ({ children }) => {
+  const { siteConfig } = (0, useDocusaurusContext_1.default)();
+  const themeConfig = siteConfig.themeConfig;
+  const config = (0, react_1.useMemo)(
+    () => readConfig(themeConfig),
+    [themeConfig]
+  );
+  const [level, setLevelState] = (0, react_1.useState)(config.defaultLevel);
+  (0, react_1.useEffect)(() => {
+    if (!config.persist) return;
+    const persisted = readPersistedLevel();
+    if (persisted !== undefined) {
+      setLevelState(persisted);
+    }
+  }, [config.persist]);
+  const setLevel = (0, react_1.useCallback)(
+    (next) => {
+      setLevelState(next);
+      if (config.persist) {
+        writePersistedLevel(next);
+      }
+    },
+    [config.persist]
+  );
+  const value = (0, react_1.useMemo)(
+    () => ({ config, level, setLevel }),
+    [config, level, setLevel]
+  );
+  return react_1.default.createElement(
+    SchemaExpansionContext.Provider,
+    { value: value },
+    children
+  );
+};
+exports.SchemaExpansionProvider = SchemaExpansionProvider;
+const SchemaDepthProvider = ({ depth, children }) =>
+  react_1.default.createElement(
+    SchemaDepthContext.Provider,
+    { value: depth },
+    children
+  );
+exports.SchemaDepthProvider = SchemaDepthProvider;
+function useSchemaExpansion() {
+  return (0, react_1.useContext)(SchemaExpansionContext);
+}
+function useSchemaDepth() {
+  return (0, react_1.useContext)(SchemaDepthContext);
+}

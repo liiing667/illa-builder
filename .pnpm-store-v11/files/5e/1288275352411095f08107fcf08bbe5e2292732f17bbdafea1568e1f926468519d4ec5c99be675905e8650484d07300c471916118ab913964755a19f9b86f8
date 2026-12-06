@@ -1,0 +1,2 @@
+import{a}from"./chunk-6372frm8.js";import{fe}from"./chunk-9fcqmvnz.js";function ue(r){return fe(r,{name:a.Components,srcDir:"src",barrel:"index.js"})}
+export{ue};

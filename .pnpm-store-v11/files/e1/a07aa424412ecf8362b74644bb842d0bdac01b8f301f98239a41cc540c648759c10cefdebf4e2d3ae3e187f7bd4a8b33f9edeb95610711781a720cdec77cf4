@@ -1,0 +1,9 @@
+export declare const DETECT_PATTERNS: RegExp[];
+/**
+ * @type {Array<string|RegExp>}
+ */
+export declare const REJECT_PATTERNS: (string | RegExp)[];
+export declare const NEVER_MATCH_PATTERNS: RegExp[];
+export declare const SETTINGS_PATTERNS: (string | RegExp)[];
+export declare const ACCEPT_PATTERNS: (string | RegExp)[];
+export declare const ACKNOWLEDGE_PATTERNS: (string | RegExp)[];

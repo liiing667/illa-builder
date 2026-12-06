@@ -1,0 +1,39 @@
+import { type Block } from '../model.js';
+import type { BlockNode } from './ast.js';
+import { type MarkdownOptions } from './options.js';
+/** Elements that have no closing tag. */
+export declare const VOID_ELEMENTS: Set<string>;
+/**
+ * When top-level block `i` is an HTML block that leaves elements open, the
+ * index of the HTML block that closes them all. Returns `i` when there is
+ * nothing to join, including when the elements are never closed.
+ */
+export declare function htmlSectionEnd(nodes: readonly BlockNode[], i: number): number;
+/**
+ * Collapsible sections among top-level blocks: an HTML block that is only
+ * `<details>` (or `<details open>`) and a `<summary>` of plain text, and the
+ * HTML block that is only `</details>` closing it, with Markdown between
+ * them. Returns their indexes, each mapped to the block it becomes. Sections
+ * nest. HTML between them that leaves an element open, which a renderer
+ * would close at the section's end, keeps the sections around it as HTML.
+ */
+export declare function detailsSections(nodes: readonly BlockNode[]): Map<number, Block>;
+/** Marks where the blocks of slot `index` go in a section's HTML. Private-use characters, so they never meet real text. */
+export declare const slotMarker: (index: number) => string;
+/** Finds slot markers in text. */
+export declare const SLOT_MARKER: RegExp;
+export interface HtmlSection {
+    /**
+     * The section's HTML, with each run of Markdown blocks replaced by
+     * `slotMarker(index)` on a line of its own between blank lines.
+     */
+    readonly html: string;
+    /** The Markdown between the tags, as blocks, one list per slot. */
+    readonly slots: readonly (readonly Block[])[];
+}
+/**
+ * Splits an HTML block's source into its HTML and the Markdown between its
+ * tags, as CommonMark reads it. Null when the source holds no Markdown
+ * blocks: it is all HTML.
+ */
+export declare function splitHtmlSection(source: string, options?: MarkdownOptions): HtmlSection | null;

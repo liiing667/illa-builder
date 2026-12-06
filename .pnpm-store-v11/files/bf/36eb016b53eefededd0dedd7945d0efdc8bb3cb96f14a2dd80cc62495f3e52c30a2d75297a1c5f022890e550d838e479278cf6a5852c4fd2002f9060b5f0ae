@@ -1,0 +1,18 @@
+import type { SyntaxView } from '../extension.js';
+import { type Block, type EditorState, type Position } from '../model.js';
+import { type BlockReveal } from './dom.js';
+/**
+ * Per block, the views that show their source. Empty when `active` is false
+ * (read-only or unfocused). `hosted` says whether an extension's block view
+ * draws a block, which then shows its editable form instead.
+ */
+export declare function revealedViews(state: EditorState, views: ReadonlyMap<string, SyntaxView>, active: boolean, hosted?: (block: Block) => boolean): Map<string, BlockReveal>;
+export declare function sameRevealed(a: ReadonlyMap<string, BlockReveal>, b: ReadonlyMap<string, BlockReveal>): boolean;
+/**
+ * Where the caret goes in a rendered block's source. A raw block: past its
+ * opening line going forward (such as a `$$` fence), at the end of its
+ * next-to-last line going back or on a click. A code block holds only the
+ * code, and raw Markdown has no fence: their start or their end. So does any
+ * other block drawn by a block view; a table, its first or last cell.
+ */
+export declare function viewEntry(block: Block, forward: boolean): Position;

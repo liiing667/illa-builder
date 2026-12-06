@@ -1,0 +1,6 @@
+/**
+ * Scrolls `from` and each of its ancestors that scroll, then the window, by the least
+ * amount that shows `rect`. Like `scrollIntoView({ block: 'nearest' })`, but
+ * for a rectangle, so a caret inside a tall block is shown, not the block's top.
+ */
+export declare function scrollRectIntoView(from: Element, rect: DOMRect): void;

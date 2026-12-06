@@ -1,0 +1,107 @@
+import * as dns from "node:dns";
+
+//#region src/endpoint/tunnel/targets.ts
+function formatError(err) {
+	return err instanceof Error ? err.message : String(err);
+}
+/**
+* Parse one explicit tunnel-server address: `"host:port"`, or a URL whose
+* scheme picks TLS (`https`) / plaintext (`http`) for that server.
+* Throws on a malformed address.
+*/
+function parseServerAddress(address) {
+	if (address.includes("://")) {
+		let url;
+		try {
+			url = new URL(address);
+		} catch {
+			throw new Error(`tunnel: invalid tunnel server URL ${JSON.stringify(address)}`);
+		}
+		if (url.protocol !== "http:" && url.protocol !== "https:") throw new Error(`tunnel: unsupported tunnel server scheme ${JSON.stringify(url.protocol)} (use http or https)`);
+		if (url.pathname !== "/" || url.search !== "") throw new Error(`tunnel: tunnel server URL must not have a path or query: ${JSON.stringify(address)}`);
+		const port$1 = url.port !== "" ? Number(url.port) : url.protocol === "https:" ? 443 : 80;
+		return {
+			host: url.hostname,
+			port: port$1,
+			servername: url.hostname,
+			plaintext: url.protocol === "http:"
+		};
+	}
+	const idx = address.lastIndexOf(":");
+	if (idx <= 0 || idx === address.length - 1) throw new Error(`tunnel: invalid tunnel server address ${JSON.stringify(address)} (expected "host:port" or a URL)`);
+	const host = address.slice(0, idx);
+	const port = Number(address.slice(idx + 1));
+	if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`tunnel: invalid port in tunnel server address ${JSON.stringify(address)}`);
+	return {
+		host,
+		port,
+		servername: host
+	};
+}
+/**
+* Resolve the current set of tunnel servers. Called fresh per connection
+* attempt, so DNS changes are picked up across redials.
+*
+* - Explicit `tunnelServers`: parsed as-is (no DNS here — the dial resolves
+*   the hostname).
+* - `srvName` (region-derived or given directly): a DNS SRV lookup, each
+*   record expanded to ALL of its addresses (priority asc, weight desc).
+*
+* Error taxonomy (mirrors the Rust resolver): a NEGATIVE answer for an SRV
+* target (the name genuinely has no address — ENOTFOUND/ENODATA) removes
+* that target, and an all-negative answer yields an EMPTY list (the
+* supervisor then reconciles everything away, like Rust's empty set). A
+* TRANSPORT error (EAI_AGAIN, timeouts, SERVFAIL) THROWS instead — the
+* supervisor must keep the existing connections serving and retry, not
+* tear down healthy slots over a resolver blip.
+*/
+async function resolveTargets(spec) {
+	const log = spec.logger ?? (() => {});
+	if (spec.tunnelServers !== void 0) {
+		const targets$1 = spec.tunnelServers.map(parseServerAddress);
+		if (targets$1.length === 0) throw new Error("tunnel: tunnelServers is empty");
+		log(`tunnel: using configured tunnel target(s): ${targets$1.map(targetKey).join(", ")}`);
+		return targets$1;
+	}
+	const srvName = spec.srvName;
+	log(`tunnel: resolving tunnel targets from SRV ${srvName}`);
+	const records = await dns.promises.resolveSrv(srvName);
+	records.sort((a, b) => a.priority - b.priority || b.weight - a.weight);
+	log(`tunnel: SRV ${srvName} returned ${records.length} record(s): ${records.map((r) => `${r.name}:${r.port}`).join(", ") || "<none>"}`);
+	const lookups = await Promise.allSettled(records.map((r) => dns.promises.lookup(r.name, { all: true })));
+	const targets = [];
+	const seen = /* @__PURE__ */ new Set();
+	for (let i = 0; i < records.length; i++) {
+		const r = records[i];
+		const result = lookups[i];
+		if (result.status === "rejected") {
+			const code = result.reason?.code;
+			if (code === "ENOTFOUND" || code === "ENODATA") {
+				log(`tunnel: SRV target ${r.name}:${r.port} has no address (${code})`);
+				continue;
+			}
+			log(`tunnel: address lookup for SRV target ${r.name}:${r.port} failed: ${formatError(result.reason)}`);
+			throw result.reason;
+		}
+		for (const a of result.value) {
+			const key = `${a.address}:${r.port}`;
+			if (seen.has(key)) continue;
+			seen.add(key);
+			targets.push({
+				host: a.address,
+				port: r.port,
+				servername: srvName
+			});
+		}
+	}
+	log(`tunnel: SRV ${srvName} expanded to ${targets.length} target(s): ${targets.map(targetKey).join(", ") || "<none>"}`);
+	return targets;
+}
+/** Stable identity of a target — the unit of one tunnel connection. */
+function targetKey(t) {
+	return `${t.host}:${t.port}`;
+}
+
+//#endregion
+export { parseServerAddress, resolveTargets, targetKey };
+//# sourceMappingURL=targets.js.map

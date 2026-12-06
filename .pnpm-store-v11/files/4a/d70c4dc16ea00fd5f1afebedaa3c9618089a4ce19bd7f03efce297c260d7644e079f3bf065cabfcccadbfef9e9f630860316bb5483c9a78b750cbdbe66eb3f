@@ -1,0 +1,5 @@
+import { Separator as BaseSeparator } from '@base-ui/react/separator';
+export interface SeparatorProps extends BaseSeparator.Props {
+}
+/** A 1px line between groups of content. */
+export declare const Separator: import("react").ForwardRefExoticComponent<Omit<SeparatorProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;

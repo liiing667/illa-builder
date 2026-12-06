@@ -1,0 +1,18 @@
+import type { Editor } from '../editor.js';
+export declare class BlockHandle {
+    private readonly editor;
+    private readonly el;
+    private blockId;
+    private hideTimer;
+    private readonly cleanup;
+    constructor(editor: Editor);
+    private onMove;
+    /** Shows the block handle next to a block. */
+    showFor(blockId: string): void;
+    /** True when `node` is the block handle or inside it. */
+    contains(node: Node): boolean;
+    hide(): void;
+    private scheduleHide;
+    private cancelHide;
+    destroy(): void;
+}

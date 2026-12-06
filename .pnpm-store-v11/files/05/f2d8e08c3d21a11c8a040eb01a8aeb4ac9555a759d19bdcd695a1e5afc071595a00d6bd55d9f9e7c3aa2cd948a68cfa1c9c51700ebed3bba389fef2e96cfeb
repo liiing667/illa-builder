@@ -1,0 +1,4 @@
+import { type Doc } from '../model.js';
+export declare function docToHtml(doc: Doc): string;
+/** Escapes text for HTML content and attribute values. */
+export declare function escapeHtml(s: string): string;

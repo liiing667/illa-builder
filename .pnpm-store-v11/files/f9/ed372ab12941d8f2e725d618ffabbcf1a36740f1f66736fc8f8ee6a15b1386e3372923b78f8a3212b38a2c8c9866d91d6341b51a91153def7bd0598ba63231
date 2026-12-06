@@ -1,0 +1,56 @@
+{
+  "name": "@felipecrs/decompress-tarxz",
+  "version": "5.0.4",
+  "description": "decompress tar.xz plugin",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/felipecrs/decompress-tarxz.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "author": {
+    "name": "Kevin Mårtensson",
+    "email": "kevinmartensson@gmail.com",
+    "url": "https://github.com/kevva"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "ava": "ava",
+    "lint": "xo",
+    "xo": "xo",
+    "fix": "xo --fix",
+    "test": "npm run xo && npm run ava",
+    "test-ci": "c8 ava"
+  },
+  "main": "index.js",
+  "type": "module",
+  "exports": {
+    ".": "./index.js"
+  },
+  "files": [
+    "index.js"
+  ],
+  "keywords": [
+    "decompress",
+    "decompressplugin",
+    "extract",
+    "tar",
+    "tarxz",
+    "xz"
+  ],
+  "dependencies": {
+    "@xhmikosr/decompress-tar": "^8.1.0",
+    "file-type": "^20.5.0",
+    "is-stream": "^2.0.1",
+    "xz-decompress": "^0.2.3"
+  },
+  "devDependencies": {
+    "ava": "^6.4.1",
+    "c8": "^10.1.3",
+    "xo": "^1.2.1"
+  }
+}

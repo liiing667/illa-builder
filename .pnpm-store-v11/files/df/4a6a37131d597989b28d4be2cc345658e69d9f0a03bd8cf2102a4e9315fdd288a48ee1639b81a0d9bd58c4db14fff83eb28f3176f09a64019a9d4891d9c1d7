@@ -1,0 +1,175 @@
+"use strict";
+/* ============================================================================
+ * Portions Copyright (c) Meta Platforms, Inc. and affiliates.
+ * Portions Copyright (c) Palo Alto Networks
+ *
+ * Vendored subset of @docusaurus/theme-common/src/utils/scrollUtils.tsx (MIT)
+ * to remove the dependency on @docusaurus/theme-common/internal. Only the
+ * ScrollControllerProvider + useScrollPositionBlocker surface is kept, since
+ * that's all our tab renderers need. The ScrollControllerProvider must be
+ * mounted in the React tree above any consumer of useScrollPositionBlocker
+ * (see ApiItem/index.tsx).
+ * See: https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/issues/1140
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ * ========================================================================== */
+var __createBinding =
+  (this && this.__createBinding) ||
+  (Object.create
+    ? function (o, m, k, k2) {
+        if (k2 === undefined) k2 = k;
+        var desc = Object.getOwnPropertyDescriptor(m, k);
+        if (
+          !desc ||
+          ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)
+        ) {
+          desc = {
+            enumerable: true,
+            get: function () {
+              return m[k];
+            },
+          };
+        }
+        Object.defineProperty(o, k2, desc);
+      }
+    : function (o, m, k, k2) {
+        if (k2 === undefined) k2 = k;
+        o[k2] = m[k];
+      });
+var __setModuleDefault =
+  (this && this.__setModuleDefault) ||
+  (Object.create
+    ? function (o, v) {
+        Object.defineProperty(o, "default", { enumerable: true, value: v });
+      }
+    : function (o, v) {
+        o["default"] = v;
+      });
+var __importStar =
+  (this && this.__importStar) ||
+  (function () {
+    var ownKeys = function (o) {
+      ownKeys =
+        Object.getOwnPropertyNames ||
+        function (o) {
+          var ar = [];
+          for (var k in o)
+            if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+          return ar;
+        };
+      return ownKeys(o);
+    };
+    return function (mod) {
+      if (mod && mod.__esModule) return mod;
+      var result = {};
+      if (mod != null)
+        for (var k = ownKeys(mod), i = 0; i < k.length; i++)
+          if (k[i] !== "default") __createBinding(result, mod, k[i]);
+      __setModuleDefault(result, mod);
+      return result;
+    };
+  })();
+var __importDefault =
+  (this && this.__importDefault) ||
+  function (mod) {
+    return mod && mod.__esModule ? mod : { default: mod };
+  };
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.ScrollControllerProvider = ScrollControllerProvider;
+exports.useScrollPositionBlocker = useScrollPositionBlocker;
+const react_1 = __importStar(require("react"));
+const useIsomorphicLayoutEffect_1 = __importDefault(
+  require("@docusaurus/useIsomorphicLayoutEffect")
+);
+const theme_common_1 = require("@docusaurus/theme-common");
+function useScrollControllerContextValue() {
+  const scrollEventsEnabledRef = (0, react_1.useRef)(true);
+  return (0, react_1.useMemo)(
+    () => ({
+      scrollEventsEnabledRef,
+      enableScrollEvents: () => {
+        scrollEventsEnabledRef.current = true;
+      },
+      disableScrollEvents: () => {
+        scrollEventsEnabledRef.current = false;
+      },
+    }),
+    []
+  );
+}
+const ScrollMonitorContext = react_1.default.createContext(undefined);
+function ScrollControllerProvider({ children }) {
+  const value = useScrollControllerContextValue();
+  return react_1.default.createElement(
+    ScrollMonitorContext.Provider,
+    { value: value },
+    children
+  );
+}
+function useScrollController() {
+  const context = (0, react_1.useContext)(ScrollMonitorContext);
+  if (context == null) {
+    throw new theme_common_1.ReactContextError("ScrollControllerProvider");
+  }
+  return context;
+}
+function useScrollPositionSaver() {
+  const lastElementRef = (0, react_1.useRef)({
+    elem: null,
+    top: 0,
+  });
+  const save = (0, react_1.useCallback)((elem) => {
+    lastElementRef.current = {
+      elem,
+      top: elem.getBoundingClientRect().top,
+    };
+  }, []);
+  const restore = (0, react_1.useCallback)(() => {
+    const {
+      current: { elem, top },
+    } = lastElementRef;
+    if (!elem) {
+      return { restored: false };
+    }
+    const newTop = elem.getBoundingClientRect().top;
+    const heightDiff = newTop - top;
+    if (heightDiff) {
+      window.scrollBy({ left: 0, top: heightDiff });
+    }
+    lastElementRef.current = { elem: null, top: 0 };
+    return { restored: heightDiff !== 0 };
+  }, []);
+  return (0, react_1.useMemo)(() => ({ save, restore }), [restore, save]);
+}
+function useScrollPositionBlocker() {
+  const scrollController = useScrollController();
+  const scrollPositionSaver = useScrollPositionSaver();
+  const nextLayoutEffectCallbackRef = (0, react_1.useRef)(undefined);
+  const blockElementScrollPositionUntilNextRender = (0, react_1.useCallback)(
+    (el) => {
+      scrollPositionSaver.save(el);
+      scrollController.disableScrollEvents();
+      nextLayoutEffectCallbackRef.current = () => {
+        const { restored } = scrollPositionSaver.restore();
+        nextLayoutEffectCallbackRef.current = undefined;
+        if (restored) {
+          const handleScrollRestoreEvent = () => {
+            scrollController.enableScrollEvents();
+            window.removeEventListener("scroll", handleScrollRestoreEvent);
+          };
+          window.addEventListener("scroll", handleScrollRestoreEvent);
+        } else {
+          scrollController.enableScrollEvents();
+        }
+      };
+    },
+    [scrollController, scrollPositionSaver]
+  );
+  (0, useIsomorphicLayoutEffect_1.default)(() => {
+    queueMicrotask(() => nextLayoutEffectCallbackRef.current?.());
+  });
+  return {
+    blockElementScrollPositionUntilNextRender,
+  };
+}

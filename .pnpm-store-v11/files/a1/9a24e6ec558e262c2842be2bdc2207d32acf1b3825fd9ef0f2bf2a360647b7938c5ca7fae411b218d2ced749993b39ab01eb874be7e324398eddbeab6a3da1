@@ -1,0 +1,342 @@
+import * as drizzle_orm_sqlite_core0 from "drizzle-orm/sqlite-core";
+import Database from "better-sqlite3";
+import { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
+import { ZodType } from "zod";
+
+//#region src/schema.d.ts
+declare namespace schema_d_exports {
+  export { Job, tasksTable };
+}
+declare const tasksTable: drizzle_orm_sqlite_core0.SQLiteTableWithColumns<{
+  name: "tasks";
+  schema: undefined;
+  columns: {
+    id: drizzle_orm_sqlite_core0.SQLiteColumn<{
+      name: "id";
+      tableName: "tasks";
+      dataType: "number";
+      columnType: "SQLiteInteger";
+      data: number;
+      driverParam: number;
+      notNull: true;
+      hasDefault: true;
+      isPrimaryKey: true;
+      isAutoincrement: false;
+      hasRuntimeDefault: false;
+      enumValues: undefined;
+      baseColumn: never;
+      identity: undefined;
+      generated: undefined;
+    }, {}, {}>;
+    queue: drizzle_orm_sqlite_core0.SQLiteColumn<{
+      name: "queue";
+      tableName: "tasks";
+      dataType: "string";
+      columnType: "SQLiteText";
+      data: string;
+      driverParam: string;
+      notNull: true;
+      hasDefault: false;
+      isPrimaryKey: false;
+      isAutoincrement: false;
+      hasRuntimeDefault: false;
+      enumValues: [string, ...string[]];
+      baseColumn: never;
+      identity: undefined;
+      generated: undefined;
+    }, {}, {
+      length: number | undefined;
+    }>;
+    payload: drizzle_orm_sqlite_core0.SQLiteColumn<{
+      name: "payload";
+      tableName: "tasks";
+      dataType: "string";
+      columnType: "SQLiteText";
+      data: string;
+      driverParam: string;
+      notNull: true;
+      hasDefault: false;
+      isPrimaryKey: false;
+      isAutoincrement: false;
+      hasRuntimeDefault: false;
+      enumValues: [string, ...string[]];
+      baseColumn: never;
+      identity: undefined;
+      generated: undefined;
+    }, {}, {
+      length: number | undefined;
+    }>;
+    createdAt: drizzle_orm_sqlite_core0.SQLiteColumn<{
+      name: "createdAt";
+      tableName: "tasks";
+      dataType: "date";
+      columnType: "SQLiteTimestamp";
+      data: Date;
+      driverParam: number;
+      notNull: true;
+      hasDefault: true;
+      isPrimaryKey: false;
+      isAutoincrement: false;
+      hasRuntimeDefault: true;
+      enumValues: undefined;
+      baseColumn: never;
+      identity: undefined;
+      generated: undefined;
+    }, {}, {}>;
+    availableAt: drizzle_orm_sqlite_core0.SQLiteColumn<{
+      name: "availableAt";
+      tableName: "tasks";
+      dataType: "date";
+      columnType: "SQLiteTimestamp";
+      data: Date;
+      driverParam: number;
+      notNull: false;
+      hasDefault: true;
+      isPrimaryKey: false;
+      isAutoincrement: false;
+      hasRuntimeDefault: true;
+      enumValues: undefined;
+      baseColumn: never;
+      identity: undefined;
+      generated: undefined;
+    }, {}, {}>;
+    status: drizzle_orm_sqlite_core0.SQLiteColumn<{
+      name: "status";
+      tableName: "tasks";
+      dataType: "string";
+      columnType: "SQLiteText";
+      data: "pending" | "running" | "pending_retry" | "failed";
+      driverParam: string;
+      notNull: true;
+      hasDefault: true;
+      isPrimaryKey: false;
+      isAutoincrement: false;
+      hasRuntimeDefault: false;
+      enumValues: ["pending", "running", "pending_retry", "failed"];
+      baseColumn: never;
+      identity: undefined;
+      generated: undefined;
+    }, {}, {
+      length: number | undefined;
+    }>;
+    expireAt: drizzle_orm_sqlite_core0.SQLiteColumn<{
+      name: "expireAt";
+      tableName: "tasks";
+      dataType: "date";
+      columnType: "SQLiteTimestamp";
+      data: Date;
+      driverParam: number;
+      notNull: false;
+      hasDefault: false;
+      isPrimaryKey: false;
+      isAutoincrement: false;
+      hasRuntimeDefault: false;
+      enumValues: undefined;
+      baseColumn: never;
+      identity: undefined;
+      generated: undefined;
+    }, {}, {}>;
+    allocationId: drizzle_orm_sqlite_core0.SQLiteColumn<{
+      name: "allocationId";
+      tableName: "tasks";
+      dataType: "string";
+      columnType: "SQLiteText";
+      data: string;
+      driverParam: string;
+      notNull: true;
+      hasDefault: false;
+      isPrimaryKey: false;
+      isAutoincrement: false;
+      hasRuntimeDefault: false;
+      enumValues: [string, ...string[]];
+      baseColumn: never;
+      identity: undefined;
+      generated: undefined;
+    }, {}, {
+      length: number | undefined;
+    }>;
+    numRunsLeft: drizzle_orm_sqlite_core0.SQLiteColumn<{
+      name: "numRunsLeft";
+      tableName: "tasks";
+      dataType: "number";
+      columnType: "SQLiteInteger";
+      data: number;
+      driverParam: number;
+      notNull: true;
+      hasDefault: false;
+      isPrimaryKey: false;
+      isAutoincrement: false;
+      hasRuntimeDefault: false;
+      enumValues: undefined;
+      baseColumn: never;
+      identity: undefined;
+      generated: undefined;
+    }, {}, {}>;
+    maxNumRuns: drizzle_orm_sqlite_core0.SQLiteColumn<{
+      name: "maxNumRuns";
+      tableName: "tasks";
+      dataType: "number";
+      columnType: "SQLiteInteger";
+      data: number;
+      driverParam: number;
+      notNull: true;
+      hasDefault: false;
+      isPrimaryKey: false;
+      isAutoincrement: false;
+      hasRuntimeDefault: false;
+      enumValues: undefined;
+      baseColumn: never;
+      identity: undefined;
+      generated: undefined;
+    }, {}, {}>;
+    idempotencyKey: drizzle_orm_sqlite_core0.SQLiteColumn<{
+      name: "idempotencyKey";
+      tableName: "tasks";
+      dataType: "string";
+      columnType: "SQLiteText";
+      data: string;
+      driverParam: string;
+      notNull: false;
+      hasDefault: false;
+      isPrimaryKey: false;
+      isAutoincrement: false;
+      hasRuntimeDefault: false;
+      enumValues: [string, ...string[]];
+      baseColumn: never;
+      identity: undefined;
+      generated: undefined;
+    }, {}, {
+      length: number | undefined;
+    }>;
+    priority: drizzle_orm_sqlite_core0.SQLiteColumn<{
+      name: "priority";
+      tableName: "tasks";
+      dataType: "number";
+      columnType: "SQLiteInteger";
+      data: number;
+      driverParam: number;
+      notNull: true;
+      hasDefault: true;
+      isPrimaryKey: false;
+      isAutoincrement: false;
+      hasRuntimeDefault: false;
+      enumValues: undefined;
+      baseColumn: never;
+      identity: undefined;
+      generated: undefined;
+    }, {}, {}>;
+  };
+  dialect: "sqlite";
+}>;
+type Job = typeof tasksTable.$inferSelect;
+//#endregion
+//#region src/db.d.ts
+type Options = {
+  runMigrations?: boolean;
+  walEnabled?: boolean;
+};
+declare function buildDBClient(dbPath: string, _options?: Options): BetterSQLite3Database<typeof schema_d_exports> & {
+  $client: Database.Database;
+};
+declare function migrateDB(db: BetterSQLite3Database<typeof schema_d_exports>): void;
+//#endregion
+//#region src/types.d.ts
+interface DequeuedJob<T> {
+  id: string;
+  data: T;
+  priority: number;
+  runNumber: number;
+  abortSignal: AbortSignal;
+}
+interface DequeuedJobError<T> {
+  id: string;
+  data?: T;
+  priority: number;
+  error: Error;
+  runNumber: number;
+  numRetriesLeft: number;
+}
+/**
+ * Error that signals the runner to re-enqueue the job after a delay.
+ * This does NOT consume a retry attempt.
+ */
+declare class RetryAfterError extends Error {
+  readonly delayMs: number;
+  constructor(delayMs: number);
+}
+//#endregion
+//#region src/options.d.ts
+interface SqliteQueueOptions {
+  defaultJobArgs: {
+    numRetries: number;
+  };
+  keepFailedJobs: boolean;
+}
+interface EnqueueOptions {
+  numRetries?: number;
+  idempotencyKey?: string;
+  priority?: number;
+  /** delay the job by this many milliseconds. */
+  delayMs?: number;
+}
+interface RunnerFuncs<T, R = void> {
+  run: (job: DequeuedJob<T>) => Promise<R>;
+  onComplete?: (job: DequeuedJob<T>, result: R) => Promise<void>;
+  onError?: (job: DequeuedJobError<T>) => Promise<void>;
+}
+interface RunnerOptions<T> {
+  pollIntervalMs: number;
+  timeoutSecs: number;
+  concurrency: number;
+  validator?: ZodType<T>;
+}
+//#endregion
+//#region src/queue.d.ts
+declare class SqliteQueue<T> {
+  queueName: string;
+  db: ReturnType<typeof buildDBClient>;
+  options: SqliteQueueOptions;
+  private wasEmpty;
+  constructor(name: string, db: ReturnType<typeof buildDBClient>, options: SqliteQueueOptions);
+  name(): string;
+  /**
+   * Enqueue a job into the queue.
+   * If a job with the same idempotency key is already enqueued, it will be ignored and undefined will be returned.
+   */
+  enqueue(payload: T, options?: EnqueueOptions): Promise<Job | undefined>;
+  stats(): Promise<{
+    pending: number;
+    pending_retry: number;
+    running: number;
+    failed: number;
+  }>;
+  /** Match jobs that can be claimed or need expired-attempt cleanup. */
+  private eligibleJobs;
+  attemptDequeue(options: {
+    timeoutSecs: number;
+  }): Promise<Job | null>;
+  finalize(id: number, alloctionId: string, status: "completed" | "pending_retry" | "failed", availableAt?: Date, refundRetry?: boolean): Promise<void>;
+  /**
+   * Cancel all non-running tasks in the queue.
+   * This includes tasks with status "pending", "pending_retry", and "failed".
+   * Running tasks are not affected.
+   * @returns The number of tasks that were cancelled
+   */
+  cancelAllNonRunning(): Promise<number>;
+}
+//#endregion
+//#region src/runner.d.ts
+declare class Runner<T, R = void> {
+  queue: SqliteQueue<T>;
+  funcs: RunnerFuncs<T, R>;
+  opts: RunnerOptions<T>;
+  stopping: boolean;
+  constructor(queue: SqliteQueue<T>, funcs: RunnerFuncs<T, R>, opts: RunnerOptions<T>);
+  run(): Promise<void>;
+  stop(): void;
+  runUntilEmpty(): Promise<void>;
+  runImpl(breakOnEmpty: boolean): Promise<void>;
+  runOnce(job: Job): Promise<void>;
+}
+//#endregion
+export { type DequeuedJob, type DequeuedJobError, type EnqueueOptions, RetryAfterError, Runner, type RunnerFuncs, type RunnerOptions, SqliteQueue, type SqliteQueueOptions, buildDBClient, migrateDB };

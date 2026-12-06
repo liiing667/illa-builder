@@ -1,0 +1,24 @@
+import type { Range } from './ast.js';
+import type { MarkdownOptions } from './options.js';
+/**
+ * What a range of the text is: `marker` is syntax (delimiters, brackets,
+ * list and quote markers, `#`, fences, pipes, a hard break's backslash);
+ * the others are the text the markup marks, and `lang` a fence's info
+ * string, `escape` an escape or entity, `url` a destination or bare URL,
+ * `html` raw HTML and `token` an extension's syntax.
+ */
+export type MarkupKind = 'marker' | 'heading' | 'em' | 'strong' | 'strike' | 'code' | 'link' | 'url' | 'html' | 'token' | 'escape' | 'lang';
+export interface MarkupRange extends Range {
+    readonly kind: MarkupKind;
+}
+/** The content of a fenced or indented code block, for a code highlighter. */
+export interface CodeRange extends Range {
+    readonly language: string;
+}
+export interface Markup {
+    /** In order of `from`; ranges of different kinds may nest (emphasis in a link). */
+    readonly ranges: readonly MarkupRange[];
+    readonly code: readonly CodeRange[];
+}
+/** The Markdown syntax in `text`, as the parser reads it with `options`. */
+export declare function markdownMarkup(text: string, options?: MarkdownOptions): Markup;

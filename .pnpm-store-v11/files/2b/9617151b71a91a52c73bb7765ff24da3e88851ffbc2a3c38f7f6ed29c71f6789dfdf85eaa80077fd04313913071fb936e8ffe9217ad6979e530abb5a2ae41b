@@ -1,0 +1,335 @@
+/** `html` marks raw inline HTML, which is shown as source and saved verbatim. */
+export type Mark = 'bold' | 'italic' | 'strike' | 'code' | 'html';
+/** Canonical mark order. Used for sorting and for nesting when rendering. */
+export declare const MARK_ORDER: readonly Mark[];
+/** Character used as the text of an inline atom (an image). */
+export declare const ATOM_CHAR = "\uFFFC";
+/** Where an image block sits in its column. Without one it sits at the start of the line. */
+export type ImageAlign = 'left' | 'center' | 'right';
+export interface ImageAtom {
+    readonly src: string;
+    readonly alt: string;
+    readonly title?: string;
+    /**
+     * Alignment, saved after the alt text and before the size:
+     * `![alt|center](src)` or `![alt|center|320](src)`. It shows only on an
+     * image block, an image alone in its paragraph (see `isImageBlock`).
+     */
+    readonly align?: ImageAlign;
+    /**
+     * Display width in CSS pixels, saved after the alt text as in Obsidian:
+     * `![alt|320](src)`. Without it the image shows at its own size.
+     */
+    readonly width?: number;
+    /** Display height in CSS pixels, saved as `![alt|320x200](src)`. Only read when a width is given. */
+    readonly height?: number;
+}
+/** A run of text that shares one format. A hard line break is a "\n" in the text. */
+export interface Span {
+    readonly text: string;
+    /** Sorted by MARK_ORDER, no duplicates. */
+    readonly marks: readonly Mark[];
+    readonly link?: string;
+    /** The link's title, shown as a tooltip and saved as `[text](url "title")`. Only with `link`. */
+    readonly linkTitle?: string;
+    /** An image. Its `text` is a single ATOM_CHAR. */
+    readonly image?: ImageAtom;
+    /**
+     * A token of an inline syntax extension, by syntax name (for example
+     * `math`). Its `text` is the token's Markdown source, saved verbatim.
+     */
+    readonly token?: string;
+}
+/** Inline content: normalized spans (no empty spans, no adjacent spans with equal format). */
+export type Inline = readonly Span[];
+export interface Format {
+    readonly marks: readonly Mark[];
+    readonly link?: string;
+    readonly linkTitle?: string;
+    readonly token?: string;
+}
+export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
+export type ListType = 'bullet' | 'ordered' | 'task';
+export type Align = 'left' | 'center' | 'right' | null;
+export declare const MAX_INDENT = 5;
+export interface ParagraphBlock {
+    readonly id: string;
+    readonly type: 'paragraph';
+    readonly content: Inline;
+}
+/**
+ * The fields that put a block inside a blockquote. A paragraph in a quote is
+ * a `quote` block instead; every other block that Markdown allows in a quote
+ * (a list item, heading, code block, raw block, table or divider) carries
+ * these, and forms one blockquote with the quoted blocks around it (see
+ * `quoteKind`).
+ */
+export interface Quoted {
+    /** The block is inside a blockquote. */
+    readonly quote?: true;
+    /** Quoted blocks only: the block is inside a callout of this type. */
+    readonly callout?: CalloutType;
+    /** Quoted blocks only: the block starts a new blockquote (see `QuoteBlock.quoteStart`). */
+    readonly quoteStart?: true;
+}
+export interface HeadingBlock extends Quoted {
+    readonly id: string;
+    readonly type: 'heading';
+    readonly level: HeadingLevel;
+    readonly content: Inline;
+}
+/** One list item. Adjacent items form a list; `indent` gives nesting (0 to MAX_INDENT). */
+export interface ListItemBlock extends Quoted {
+    readonly id: string;
+    readonly type: 'listItem';
+    readonly listType: ListType;
+    readonly indent: number;
+    /** Task items only. */
+    readonly checked: boolean;
+    /** Ordered items only: the number of the first item of a list. Ignored on later items. */
+    readonly start?: number;
+    readonly content: Inline;
+}
+/** The kinds of callout, as in GitHub's alert syntax (`> [!NOTE]`). */
+export declare const CALLOUT_TYPES: readonly ["note", "tip", "important", "warning", "caution"];
+export type CalloutType = (typeof CALLOUT_TYPES)[number];
+/**
+ * One paragraph of a block quote. Adjacent quotes and quoted list items with
+ * the same `callout` form one blockquote (see `quoteKind`).
+ */
+export interface QuoteBlock {
+    readonly id: string;
+    readonly type: 'quote';
+    /** Set on every paragraph of a callout, written as a GitHub alert (`> [!NOTE]`). */
+    readonly callout?: CalloutType;
+    /**
+     * The block starts a new blockquote, though the block before it is in a
+     * blockquote of the same kind: in Markdown, a blank line between them.
+     */
+    readonly quoteStart?: true;
+    readonly content: Inline;
+}
+/** Code block. Content is plain text (no marks); lines are separated by "\n". */
+export interface CodeBlock extends Quoted {
+    readonly id: string;
+    readonly type: 'code';
+    readonly language: string;
+    readonly content: Inline;
+}
+/**
+ * Markdown kept as source, shown and edited as plain text and saved
+ * verbatim. `syntax` says what it is: `html` for an HTML block, `markdown`
+ * for structure the editor cannot edit as blocks (a quote inside a quote, a
+ * code block inside a list item), or the name of a syntax extension.
+ */
+export interface RawBlock extends Quoted {
+    readonly id: string;
+    readonly type: 'raw';
+    readonly syntax: string;
+    readonly content: Inline;
+}
+/** GFM table. `rows[0]` is the header row. Every row has `align.length` cells. */
+export interface TableBlock extends Quoted {
+    readonly id: string;
+    readonly type: 'table';
+    readonly align: readonly Align[];
+    readonly rows: readonly (readonly Inline[])[];
+}
+export interface DividerBlock extends Quoted {
+    readonly id: string;
+    readonly type: 'divider';
+}
+/**
+ * The title of a collapsible section, written as `<details>` and
+ * `<summary>`. The blocks after it, up to its `detailsEnd`, are the
+ * section's body. The title is plain text.
+ */
+export interface DetailsBlock {
+    readonly id: string;
+    readonly type: 'details';
+    /** Written as `<details open>`: shown expanded where the Markdown is rendered. */
+    readonly open: boolean;
+    readonly content: Inline;
+}
+/** Ends the innermost collapsible section still open before it (`</details>`). Holds no text. */
+export interface DetailsEndBlock {
+    readonly id: string;
+    readonly type: 'detailsEnd';
+}
+export type TextBlock = ParagraphBlock | HeadingBlock | ListItemBlock | QuoteBlock | CodeBlock | RawBlock | DetailsBlock;
+export type Block = TextBlock | TableBlock | DividerBlock | DetailsEndBlock;
+export type BlockType = Block['type'];
+/** The blocks that go inside a blockquote with the `Quoted` fields: every block but a paragraph (a `quote` block there) and a collapsible section. */
+export type QuotableBlock = HeadingBlock | ListItemBlock | CodeBlock | RawBlock | TableBlock | DividerBlock;
+export interface Doc {
+    readonly blocks: readonly Block[];
+}
+export interface Cell {
+    readonly row: number;
+    readonly col: number;
+}
+/**
+ * A caret position: a character offset into a block's text. Inside a table
+ * the position also names the cell. A divider only has offset 0.
+ */
+export interface Position {
+    readonly blockId: string;
+    readonly offset: number;
+    readonly cell?: Cell;
+}
+export interface Selection {
+    readonly anchor: Position;
+    readonly focus: Position;
+}
+export interface EditorState {
+    readonly doc: Doc;
+    readonly selection: Selection;
+    /** Format for the next typed text, set by toggling a mark on a collapsed selection. */
+    readonly storedMarks: readonly Mark[] | null;
+}
+export declare function createId(): string;
+export declare function paragraph(content?: Inline, id?: string): ParagraphBlock;
+export declare function heading(level: HeadingLevel, content?: Inline, id?: string): HeadingBlock;
+/** `quote` puts the item inside a blockquote: `'quote'` for a plain quote, or a callout's type. */
+export declare function listItem(listType: ListType, content?: Inline, opts?: {
+    indent?: number;
+    checked?: boolean;
+    start?: number;
+    id?: string;
+    quote?: QuoteKind | null;
+}): ListItemBlock;
+export declare function quote(content?: Inline, id?: string, callout?: CalloutType): QuoteBlock;
+export declare function codeBlock(language?: string, text?: string, id?: string): CodeBlock;
+export declare function rawBlock(syntax: string, text?: string, id?: string): RawBlock;
+/** A raw HTML block. */
+export declare function htmlBlock(text?: string, id?: string): RawBlock;
+export declare function table(align: readonly Align[], rows: readonly (readonly Inline[])[], id?: string): TableBlock;
+export declare function emptyTable(rows?: number, cols?: number, id?: string): TableBlock;
+export declare function divider(id?: string): DividerBlock;
+/** The title of a collapsible section. A `detailsEnd` must follow its body. */
+export declare function details(content?: Inline, opts?: {
+    open?: boolean;
+    id?: string;
+}): DetailsBlock;
+export declare function detailsEnd(id?: string): DetailsEndBlock;
+export declare function plain(text: string): Span[];
+/**
+ * Which blockquote a block is part of: `'quote'` for a plain quote, or the
+ * type of a callout. Quote blocks and blocks with the `quote` flag are the
+ * only blocks in quotes; adjacent ones of the same kind form one blockquote.
+ */
+export type QuoteKind = 'quote' | CalloutType;
+/** True for a block that carries the `Quoted` fields: a quoted one, or one a quote could hold. */
+export declare function isQuotable(block: Block): block is QuotableBlock;
+/** The blockquote a block is part of, or null for a block outside quotes. */
+export declare function quoteKind(block: Block | undefined): QuoteKind | null;
+/** True if `a` and `b` are parts of one blockquote when they are neighbours (`b` after `a`). */
+export declare function sameQuote(a: Block | undefined, b: Block | undefined): boolean;
+/** True if a quoted block starts a new blockquote after one of the same kind (`quoteStart`). */
+export declare function startsQuote(block: Block | undefined): boolean;
+/** A quoted `block` as the start of a new blockquote after one of the same kind (see `QuoteBlock.quoteStart`). A block outside quotes is returned as it is. */
+export declare function withQuoteStart<B extends Block>(block: B): B;
+/** `block` without its `quoteStart`: it no longer starts a blockquote. */
+export declare function withoutQuoteStart<B extends Block>(block: B): B;
+/** `to` with the `quoteStart` of `from`, when both are quoted: a block that changes type keeps its quote boundary. */
+export declare function keepQuoteStart<B extends Block>(from: Block, to: B): B;
+/**
+ * A block moved into a blockquote of `kind`, or out of any with null. Keeps
+ * its ID and its `quoteStart`. A paragraph becomes a quote block and a quote
+ * block a paragraph; a collapsible section's blocks stay as they are.
+ */
+export declare function withQuote(item: ListItemBlock, kind: QuoteKind | null): ListItemBlock;
+export declare function withQuote(block: TextBlock, kind: QuoteKind | null): TextBlock;
+export declare function withQuote(block: Block, kind: QuoteKind | null): Block;
+/** A block as it is inside its blockquote: a quote block is a paragraph there, and a quoted block a plain one. */
+export declare function unquote(block: Block): Block;
+export declare function isTextBlock(block: Block): block is TextBlock;
+/** Blocks with no text and no cells: dividers and the ends of collapsible sections. */
+export declare function isTextless(block: Block): block is DividerBlock | DetailsEndBlock;
+/**
+ * Blocks whose content is plain text: no marks, links or images. In code and
+ * raw blocks Enter inserts a newline; a section title is one line.
+ */
+export declare function isPlainTextBlock(block: Block): block is CodeBlock | RawBlock | DetailsBlock;
+/** Inline content at a position's container: the block's content, or a table cell. Null for dividers. */
+/**
+ * The offset of the image in an image block, or null when `block` is not one.
+ * An image block is a paragraph whose only content is one image, with no link
+ * or format, and at most spaces around it. Markdown renders such a paragraph
+ * as a lone image, so the editor gives it a block menu and alignment.
+ */
+export declare function imageBlockOffset(block: Block): number | null;
+/** True when `block` is an image block (see `imageBlockOffset`). */
+export declare function isImageBlock(block: Block): boolean;
+export declare function containerContent(block: Block, cell?: Cell): Inline | null;
+/** Returns the block with new content at a container. */
+export declare function withContainerContent(block: Block, cell: Cell | undefined, content: Inline): Block;
+export declare function withContent<B extends TextBlock>(block: B, content: Inline): B;
+/** Drops all formatting. Images become their alt text. */
+export declare function toPlain(inline: Inline): Span[];
+export declare function sortMarks(marks: Iterable<Mark>): Mark[];
+export declare function sameMarks(a: readonly Mark[], b: readonly Mark[]): boolean;
+/** Whether two spans are in the same link, or both in none: the same destination and title. */
+export declare function sameLink(a: Pick<Span, 'link' | 'linkTitle'>, b: Pick<Span, 'link' | 'linkTitle'> | undefined): boolean;
+export declare function inlineText(inline: Inline): string;
+export declare function inlineLength(inline: Inline): number;
+/**
+ * The lines of inline content: the spans between its line breaks (`"\n"`),
+ * without the breaks, each line keeping its spans' format. Content with no
+ * break is one line; an empty line is an empty array. With the `breaks`
+ * Markdown option a line is what the user wrote on one line.
+ */
+export declare function inlineLines(inline: Inline): Inline[];
+export declare function normalizeInline(inline: Inline): Span[];
+export declare function sliceInline(inline: Inline, from: number, to?: number): Span[];
+export declare function concatInline(...parts: Inline[]): Span[];
+/** Marks of the character before `offset`, or after it at offset 0. */
+export declare function marksAt(inline: Inline, offset: number): readonly Mark[];
+/**
+ * Format for text typed at `offset`. Marks come from the character before.
+ * A link is continued only when the caret is inside it, not at its edge.
+ */
+export declare function formatAt(inline: Inline, offset: number): Format;
+export declare function insertInline(inline: Inline, offset: number, text: string, format: Format): Span[];
+export declare function deleteInline(inline: Inline, from: number, to: number): Span[];
+/** True if every non-atom character in [from, to) carries `mark`. */
+export declare function rangeHasMark(inline: Inline, from: number, to: number, mark: Mark): boolean;
+export declare function setMarkInRange(inline: Inline, from: number, to: number, mark: Mark, on: boolean): Span[];
+/** Makes [from, to) one token of an inline syntax extension. */
+export declare function setTokenInRange(inline: Inline, from: number, to: number, token: string): Span[];
+/**
+ * Sets (or with `href` null, removes) a link on [from, to). A new link keeps
+ * the title of the first link in the range, so changing a link's URL keeps it.
+ */
+export declare function setLinkInRange(inline: Inline, from: number, to: number, href: string | null): Span[];
+/** Extension tokens that touch an offset, edges included, with their start offsets. At most two. */
+export declare function tokensAt(inline: Inline, offset: number): {
+    token: string;
+    from: number;
+}[];
+/** The link at an offset (the character after it, or before it at the end), if any. */
+export declare function linkAt(inline: Inline, offset: number): {
+    href: string;
+    from: number;
+    to: number;
+} | null;
+export declare function blockIndex(doc: Doc, id: string): number;
+export declare function getBlock(doc: Doc, id: string): Block;
+export declare function sameCell(a?: Cell, b?: Cell): boolean;
+export declare function samePosition(a: Position, b: Position): boolean;
+/** Negative if a is before b in document order, 0 if equal, positive if after. */
+export declare function comparePositions(doc: Doc, a: Position, b: Position): number;
+export declare function isCollapsed(sel: Selection): boolean;
+/** Selection endpoints in document order. */
+export declare function orderedRange(doc: Doc, sel: Selection): {
+    from: Position;
+    to: Position;
+};
+export declare function caret(blockId: string, offset: number, cell?: Cell): Selection;
+/** The first caret position inside a block. */
+export declare function startOf(block: Block): Position;
+/** The last caret position inside a block. */
+export declare function endOf(block: Block): Position;
+/** Moves positions that point past the end of their container back inside it, and positions in removed blocks to the start. */
+export declare function clampSelection(doc: Doc, sel: Selection): Selection;
+export declare function createState(doc: Doc): EditorState;

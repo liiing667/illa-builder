@@ -1,0 +1,35 @@
+import type { Editor } from '../editor.js';
+export declare class ResizeHandles {
+    private readonly editor;
+    /** A frame over the image, holding the two handles. It takes no pointer events itself. */
+    private readonly frame;
+    private readonly handles;
+    /** The image under the pointer, which shows handles while it is hovered. */
+    private hovered;
+    /** The selected image, which shows handles. */
+    private selected;
+    /** The image the frame is shown for. */
+    private framed;
+    private drag;
+    private hideTimer;
+    private readonly cleanup;
+    constructor(editor: Editor);
+    /** True when `node` is the frame or one of its resize handles. */
+    contains(node: Node): boolean;
+    /** True while a handle is being dragged. */
+    get isDragging(): boolean;
+    /** Shows the handles for the selected image, or for none. */
+    update(selected: ImageTarget | null): void;
+    /** Moves the resize handles to where their image is now, after scrolling. */
+    reposition(): void;
+    hide(): void;
+    destroy(): void;
+    private onOver;
+    private scheduleUnhover;
+    private cancelUnhover;
+    /** Shows the handles over the hovered image, else the selected one. Only images that loaded can be resized. */
+    private placeFrame;
+    private startDrag;
+    private moveDrag;
+    private endDrag;
+}

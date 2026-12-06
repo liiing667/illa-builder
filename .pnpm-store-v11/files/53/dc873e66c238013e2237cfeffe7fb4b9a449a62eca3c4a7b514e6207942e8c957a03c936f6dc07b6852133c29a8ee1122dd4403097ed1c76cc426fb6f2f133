@@ -1,0 +1,117 @@
+import type { Editor } from '../editor.js';
+import type { SuggestionConfig, SuggestionItem, SuggestionRange } from '../extensions/suggestion.js';
+/** The open suggestion, for apps that draw their own popup (`render: false`) or show state elsewhere. */
+export interface SuggestionState {
+    /** The suggestion's name. */
+    readonly name: string;
+    readonly query: string;
+    /** The whole token, from the trigger to its end. */
+    readonly range: SuggestionRange;
+    /** The items to show, at most `limit`. Empty while there are none yet, or none match. */
+    readonly items: readonly SuggestionItem[];
+    /** The highlighted item's index, or -1 when there are no items. */
+    readonly active: number;
+    /** True while newer items are being loaded. */
+    readonly loading: boolean;
+    /** The ID the root's `aria-controls` names: give it to your `role="listbox"` element. */
+    readonly listboxId: string;
+    /** The ID of each `role="option"`; the root's `aria-activedescendant` names the active one. */
+    optionId(index: number): string;
+    /** Where to put the popup: the caret's line, at the trigger's start edge. Null while the trigger is out of view. */
+    anchorRect(): DOMRect | null;
+}
+/** What the controller needs from the editor. */
+export interface SuggestionHost {
+    readonly editor: Editor;
+    readonly root: HTMLElement;
+    /** Sets `aria-activedescendant` on the root for the open popup or menu. */
+    syncActiveDescendant(): void;
+    /** Runs the UI update, which calls `update`. */
+    refresh(): void;
+    /** Reads a running composition into the model and ends it. */
+    endComposition(): void;
+    /** Emits `suggestionChange`. */
+    changed(state: SuggestionState | null): void;
+}
+export declare class SuggestionController {
+    private readonly host;
+    private readonly entries;
+    private session;
+    /** The token Escape closed the popup for. It stays closed until the caret leaves it. */
+    private dismissed;
+    /** The items shown, and the highlighted one. */
+    private items;
+    private active;
+    /** A line shown instead of items: the loading row or the empty label. */
+    private message;
+    /** The side the popup is on. It stays there while open, unless it no longer fits. */
+    private side;
+    private frame;
+    /** The last request was made while composing. */
+    private requestedComposing;
+    /** Until this time (ms), the popup takes no keys but Escape. */
+    private keysFrom;
+    /** What `suggestionChange` last reported, to emit only changes. */
+    private reported;
+    private readonly cleanup;
+    constructor(host: SuggestionHost, configs: readonly SuggestionConfig[]);
+    /** True while a suggestion tracks the token at the caret, shown or not. */
+    get isActive(): boolean;
+    /** True while the popup shows items, a loading row or the empty label. Its keys work then. */
+    get isOpen(): boolean;
+    /** Whether a node belongs to the open popup, including one rendered by the app. */
+    contains(node: Node): boolean;
+    /** The ID of the highlighted option while the popup is open. */
+    get activeDescendant(): string | null;
+    /** The open suggestion, or null. */
+    get state(): SuggestionState | null;
+    private get shown();
+    private get editor();
+    /**
+     * Takes new configs for the same suggestions, by name, so callbacks
+     * (`items`, `command`, `match`, `allow`) can change while the editor runs.
+     */
+    setConfigs(configs: readonly SuggestionConfig[]): void;
+    /** After typing: opens the suggestion whose token is at the caret, if any. Returns true when one opened. */
+    typed(): boolean;
+    /** Opens the popup for the token at the caret, as Ctrl+Space does. Returns false when there is none. */
+    open(name?: string): boolean;
+    /** Follows the document and the caret: updates the query, or closes. */
+    update(focused: boolean): void;
+    close(): void;
+    /** Moves the highlight by `delta` items, wrapping around. */
+    move(delta: number): void;
+    /** Picks the item at `index`, or the highlighted one. Returns false when there is none. */
+    accept(index?: number): boolean;
+    /**
+     * Handles a key while the popup is open. Returns true when the key was
+     * taken; the caller then prevents its default. Only the popup's keys are
+     * taken: arrows, Page Up and Down, Enter, Tab, Escape, and Ctrl+N and
+     * Ctrl+P on macOS.
+     */
+    keydown(e: KeyboardEvent): boolean;
+    /** Closes the popup and keeps it closed for this token (Escape). */
+    dismiss(): void;
+    /** Closes the popup and forgets dismissed tokens, as when the document is replaced. */
+    reset(): void;
+    /** Follows scrolling, resizing and the on-screen keyboard. */
+    reposition(): void;
+    destroy(): void;
+    private schedule;
+    private highlight;
+    /** Emits `suggestionChange` when the state differs from the last one reported. */
+    private report;
+    private itemsChanged;
+    /**
+     * The token at the caret that a suggestion accepts. When several do, the
+     * one that starts closest to the caret wins; on a tie, the earlier one.
+     */
+    private find;
+    /** Asks for items when the query changed, and shows them when they arrive. */
+    private refresh;
+    /** The popup's anchor, or null while the trigger is out of view. */
+    private anchor;
+    /** Shows the popup under the caret's line, lined up with the trigger, or hides it while the trigger is out of view. */
+    private place;
+    private pick;
+}

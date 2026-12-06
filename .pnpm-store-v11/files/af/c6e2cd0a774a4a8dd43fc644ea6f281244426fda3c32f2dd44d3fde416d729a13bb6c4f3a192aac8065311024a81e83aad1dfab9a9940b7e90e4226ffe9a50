@@ -1,0 +1,111 @@
+import type { HeadingLevel } from './model.js';
+import type { MarkupKind } from './markdown/markup.js';
+/**
+ * Classes added to each rendered element of a type, next to the editor's own
+ * `mbe-*` classes, in editing and read-only alike. Keys use the names of
+ * `isActive`, plus `image` and `token`. Values are class strings, such as Tailwind utilities.
+ */
+export interface ThemeClasses {
+    /** `<p>` */
+    readonly paragraph?: string;
+    /** `<h1>` to `<h6>`, by level. */
+    readonly heading?: Readonly<Partial<Record<HeadingLevel, string>>>;
+    /** `<blockquote>`, one per quote paragraph. */
+    readonly blockquote?: string;
+    /** Each list item of that type. Blocks are flat, so there is no list container. */
+    readonly bulletList?: string;
+    readonly orderedList?: string;
+    readonly taskList?: string;
+    /** The code block's frame, around its language bar and `<pre>`. */
+    readonly codeBlock?: string;
+    /** The table's frame, around the `<table>`. */
+    readonly table?: string;
+    /** The `<hr>` of a divider. */
+    readonly divider?: string;
+    /** The title row of a collapsible section. */
+    readonly details?: string;
+    /** Raw blocks: Markdown kept as source, or rendered by a view. */
+    readonly raw?: string;
+    /** `<img>` */
+    readonly image?: string;
+    /** `<strong>`, `<em>`, `<s>` and inline `<code>`. */
+    readonly bold?: string;
+    readonly italic?: string;
+    readonly strike?: string;
+    readonly code?: string;
+    /** `<a>` */
+    readonly link?: string;
+    /** Inline tokens of an extension syntax, as source or rendered, by syntax name, such as `math`. */
+    readonly token?: Readonly<Record<string, string>>;
+    /** Source mode's highlighting, by kind of markup (see `MarkupKind`): `marker`, `heading`, `strong`, `em`, `code`, `url` and the rest. */
+    readonly source?: Readonly<Partial<Record<MarkupKind, string>>>;
+}
+/** Colors for one color scheme. Any CSS color. */
+export interface ThemeColors {
+    readonly text?: string;
+    readonly muted?: string;
+    readonly background?: string;
+    readonly accent?: string;
+    /** Defaults to `accent`. */
+    readonly link?: string;
+    readonly codeBackground?: string;
+    readonly border?: string;
+    /** Menus, the toolbar and the link popover. */
+    readonly popupBackground?: string;
+    /** Defaults to `border`. */
+    readonly popupBorder?: string;
+    /** Highlighted menu items and toolbar buttons. */
+    readonly hover?: string;
+    readonly danger?: string;
+    /** Behind `<mark>` in rendered HTML, as a tint. */
+    readonly highlight?: string;
+    /** The icon of each callout type, and a light tint of it behind the text. */
+    readonly calloutNote?: string;
+    readonly calloutTip?: string;
+    readonly calloutImportant?: string;
+    readonly calloutWarning?: string;
+    readonly calloutCaution?: string;
+}
+/** Values written as --mbe-* custom properties on the root and on popups. Numbers are pixels. */
+export interface ThemeTokens {
+    /**
+     * Colors in both schemes, for values that pick their own, such as
+     * `var(--primary)`. `light` and `dark` override them per scheme.
+     */
+    readonly colors?: ThemeColors;
+    /** Colors in the light scheme. Missing values keep `colors`, then the default. */
+    readonly light?: ThemeColors;
+    /** Colors in the dark scheme. Missing values keep `colors`, then the default dark palette. */
+    readonly dark?: ThemeColors;
+    readonly font?: string;
+    readonly mono?: string;
+    /** The font of source mode's text. Defaults to `font`; set it to `mono` for an all-monospace source view. */
+    readonly sourceFont?: string;
+    readonly fontSize?: string | number;
+    readonly lineHeight?: string | number;
+    readonly radius?: string | number;
+    readonly blockGap?: string | number;
+}
+/**
+ * `auto` follows `prefers-color-scheme`, or `data-theme="light"` or
+ * `data-theme="dark"`, or a `light` or `dark` class, on the root or an
+ * ancestor. `inherit` follows the page's `color-scheme`, for apps that
+ * switch it themselves.
+ */
+export type ColorScheme = 'auto' | 'light' | 'dark' | 'inherit';
+export interface Theme {
+    readonly classes?: ThemeClasses;
+    readonly tokens?: ThemeTokens;
+    /** Default `auto`. */
+    readonly colorScheme?: ColorScheme;
+}
+/** Merges class maps; a later map wins for the same key, and `heading` and `token` merge per entry. */
+export declare function mergeClasses(maps: readonly (ThemeClasses | undefined)[]): ThemeClasses;
+/** The token properties that change how text measures: a view that laid out text (a diagram) renders again when one changes. */
+export declare const FONT_PROPERTIES: readonly string[];
+/**
+ * The custom properties for `tokens`. Colors go in `--mbe-<name>-light` and
+ * `--mbe-<name>-dark`, which the stylesheet picks between with `light-dark()`;
+ * `colors` fills both, and `light` and `dark` win per scheme.
+ */
+export declare function tokenProperties(tokens: ThemeTokens | undefined): Map<string, string>;

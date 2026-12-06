@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../src/theme-tokens.ts"],
+  "sourcesContent": ["/**\n * The custom properties an app theme sets: the 29 color tokens in\n * docs/color.md. A token a theme leaves out keeps its Light value, so an app's tests can check its theme\n * against this list. See docs/color.md#app-themes.\n */\nexport const themeTokens = [\n  '--mu-canvas',\n  '--mu-surface',\n  '--mu-well',\n  '--mu-hover',\n  '--mu-selected',\n  '--mu-key',\n  '--mu-key-hover',\n  '--mu-edge',\n  '--mu-control-edge',\n  '--mu-line',\n  '--mu-overlay',\n  '--mu-text',\n  '--mu-text-secondary',\n  '--mu-text-disabled',\n  '--mu-primary',\n  '--mu-primary-hover',\n  '--mu-on-primary',\n  '--mu-accent',\n  '--mu-selection',\n  '--mu-focus',\n  '--mu-focus-edge',\n  '--mu-success',\n  '--mu-success-soft',\n  '--mu-warning',\n  '--mu-warning-soft',\n  '--mu-danger',\n  '--mu-danger-key',\n  '--mu-danger-soft',\n  '--mu-on-danger',\n] as const;\n"],
+  "mappings": ";AAKO,IAAMA,EAAc,CACzB,cACA,eACA,YACA,aACA,gBACA,WACA,iBACA,YACA,oBACA,YACA,eACA,YACA,sBACA,qBACA,eACA,qBACA,kBACA,cACA,iBACA,aACA,kBACA,eACA,oBACA,eACA,oBACA,cACA,kBACA,mBACA,gBACF",
+  "names": ["themeTokens"]
+}

@@ -1,0 +1,11 @@
+import { Fieldset as BaseFieldset } from '@base-ui/react/fieldset';
+import type { Size } from '../../types.js';
+export interface RootProps extends BaseFieldset.Root.Props {
+    size?: Exclude<Size, 'xs'>;
+}
+/** A group of checkboxes, radios or switches with one legend. */
+export declare const Root: import("react").ForwardRefExoticComponent<Omit<RootProps, "ref"> & import("react").RefAttributes<HTMLFieldSetElement>>;
+export interface LegendProps extends BaseFieldset.Legend.Props {
+}
+/** The group's name. */
+export declare const Legend: import("react").ForwardRefExoticComponent<Omit<LegendProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;

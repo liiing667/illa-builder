@@ -1,0 +1,28 @@
+import type { Editor } from '../editor.js';
+import type { ImageAlign } from '../model.js';
+import { type ImageTarget } from './resizeHandles.js';
+export declare class ImageToolbar {
+    private readonly editor;
+    private readonly popup;
+    private readonly alignButtons;
+    private readonly alignSep;
+    private readonly resetButton;
+    private target;
+    constructor(editor: Editor, actions: {
+        align: (target: ImageTarget, align: ImageAlign) => void;
+        altText: (target: ImageTarget) => void;
+        resetSize: (target: ImageTarget) => void;
+        remove: (target: ImageTarget) => void;
+    });
+    get isOpen(): boolean;
+    /** True if `node` is in the toolbar. */
+    contains(node: Node): boolean;
+    /**
+     * Shows the toolbar over `target`, the selected image, with the alignment
+     * buttons only for an image block (`block`). Over the part of the image its
+     * scrolling container shows, so it stays by the image in a short composer.
+     */
+    show(target: ImageTarget, block: boolean): void;
+    hide(): void;
+    destroy(): void;
+}

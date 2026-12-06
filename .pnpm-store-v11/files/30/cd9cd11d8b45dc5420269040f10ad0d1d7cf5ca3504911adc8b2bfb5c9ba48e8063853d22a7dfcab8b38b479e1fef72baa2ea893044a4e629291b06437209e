@@ -1,0 +1,3 @@
+import React from "react";
+import { TabProps } from "@theme/utils/tabsUtils";
+export default function DiscriminatorTabs(props: TabProps): React.JSX.Element;

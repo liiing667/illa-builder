@@ -1,0 +1,341 @@
+//#region rolldown:runtime
+var __create = Object.create;
+var __defProp = Object.defineProperty;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __getProtoOf = Object.getPrototypeOf;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __export = (target, all) => {
+	for (var name in all) __defProp(target, name, {
+		get: all[name],
+		enumerable: true
+	});
+};
+var __copyProps = (to, from, except, desc) => {
+	if (from && typeof from === "object" || typeof from === "function") for (var keys = __getOwnPropNames(from), i = 0, n = keys.length, key; i < n; i++) {
+		key = keys[i];
+		if (!__hasOwnProp.call(to, key) && key !== except) __defProp(to, key, {
+			get: ((k) => from[k]).bind(null, key),
+			enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable
+		});
+	}
+	return to;
+};
+var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", {
+	value: mod,
+	enumerable: true
+}) : target, mod));
+
+//#endregion
+const node_assert = __toESM(require("node:assert"));
+const drizzle_orm = __toESM(require("drizzle-orm"));
+const drizzle_orm_sqlite_core = __toESM(require("drizzle-orm/sqlite-core"));
+const node_path = __toESM(require("node:path"));
+const node_url = __toESM(require("node:url"));
+const better_sqlite3 = __toESM(require("better-sqlite3"));
+const drizzle_orm_better_sqlite3 = __toESM(require("drizzle-orm/better-sqlite3"));
+const drizzle_orm_better_sqlite3_migrator = __toESM(require("drizzle-orm/better-sqlite3/migrator"));
+const async_mutex = __toESM(require("async-mutex"));
+
+//#region src/schema.ts
+var schema_exports = {};
+__export(schema_exports, { tasksTable: () => tasksTable });
+function createdAtField() {
+	return (0, drizzle_orm_sqlite_core.integer)("createdAt", { mode: "timestamp" }).notNull().$defaultFn(() => /* @__PURE__ */ new Date());
+}
+const tasksTable = (0, drizzle_orm_sqlite_core.sqliteTable)("tasks", {
+	id: (0, drizzle_orm_sqlite_core.integer)("id").notNull().primaryKey({ autoIncrement: true }),
+	queue: (0, drizzle_orm_sqlite_core.text)("queue").notNull(),
+	payload: (0, drizzle_orm_sqlite_core.text)("payload").notNull(),
+	createdAt: createdAtField(),
+	availableAt: (0, drizzle_orm_sqlite_core.integer)("availableAt", { mode: "timestamp_ms" }).$defaultFn(() => /* @__PURE__ */ new Date()),
+	status: (0, drizzle_orm_sqlite_core.text)("status", { enum: [
+		"pending",
+		"running",
+		"pending_retry",
+		"failed"
+	] }).notNull().default("pending"),
+	expireAt: (0, drizzle_orm_sqlite_core.integer)("expireAt", { mode: "timestamp" }),
+	allocationId: (0, drizzle_orm_sqlite_core.text)("allocationId").notNull(),
+	numRunsLeft: (0, drizzle_orm_sqlite_core.integer)("numRunsLeft").notNull(),
+	maxNumRuns: (0, drizzle_orm_sqlite_core.integer)("maxNumRuns").notNull(),
+	idempotencyKey: (0, drizzle_orm_sqlite_core.text)("idempotencyKey"),
+	priority: (0, drizzle_orm_sqlite_core.integer)("priority").notNull().default(0)
+}, (tasks) => ({
+	queueIdx: (0, drizzle_orm_sqlite_core.index)("tasks_queue_idx").on(tasks.queue),
+	statusIdx: (0, drizzle_orm_sqlite_core.index)("tasks_status_idx").on(tasks.status),
+	expireAtIdx: (0, drizzle_orm_sqlite_core.index)("tasks_expire_at_idx").on(tasks.expireAt),
+	numRunsLeftIdx: (0, drizzle_orm_sqlite_core.index)("tasks_num_runs_left_idx").on(tasks.numRunsLeft),
+	maxNumRunsIdx: (0, drizzle_orm_sqlite_core.index)("tasks_max_num_runs_idx").on(tasks.maxNumRuns),
+	allocationIdIdx: (0, drizzle_orm_sqlite_core.index)("tasks_allocation_id_idx").on(tasks.allocationId),
+	priorityIdx: (0, drizzle_orm_sqlite_core.index)("tasks_priority_idx").on(tasks.priority),
+	dequeueIdx: (0, drizzle_orm_sqlite_core.index)("tasks_dequeue_idx").on(tasks.queue, tasks.priority, tasks.createdAt),
+	availableAtIdx: (0, drizzle_orm_sqlite_core.index)("tasks_available_at_idx").on(tasks.availableAt),
+	idempotencyKeyIdx: (0, drizzle_orm_sqlite_core.unique)().on(tasks.queue, tasks.idempotencyKey)
+}));
+
+//#endregion
+//#region src/queue.ts
+function generateAllocationId() {
+	return Math.random().toString(36).substring(2, 15);
+}
+var SqliteQueue = class {
+	queueName;
+	db;
+	options;
+	wasEmpty = false;
+	constructor(name, db, options) {
+		this.queueName = name;
+		this.options = options;
+		this.db = db;
+	}
+	name() {
+		return this.queueName;
+	}
+	/**
+	* Enqueue a job into the queue.
+	* If a job with the same idempotency key is already enqueued, it will be ignored and undefined will be returned.
+	*/
+	async enqueue(payload, options) {
+		const opts = options ?? {};
+		const numRetries = opts.numRetries ?? this.options.defaultJobArgs.numRetries;
+		const priority = opts.priority ?? 0;
+		const availableAt = new Date(Date.now() + (opts.delayMs ?? 0));
+		const [job] = await this.db.insert(tasksTable).values({
+			queue: this.queueName,
+			payload: JSON.stringify(payload),
+			numRunsLeft: numRetries + 1,
+			maxNumRuns: numRetries + 1,
+			allocationId: generateAllocationId(),
+			idempotencyKey: opts.idempotencyKey,
+			priority,
+			availableAt
+		}).onConflictDoNothing({ target: [tasksTable.queue, tasksTable.idempotencyKey] }).returning();
+		return job;
+	}
+	async stats() {
+		const res = await this.db.select({
+			status: tasksTable.status,
+			count: (0, drizzle_orm.count)()
+		}).from(tasksTable).where((0, drizzle_orm.eq)(tasksTable.queue, this.queueName)).groupBy(tasksTable.status);
+		return res.reduce((acc, r) => {
+			acc[r.status] += r.count;
+			return acc;
+		}, {
+			pending: 0,
+			pending_retry: 0,
+			running: 0,
+			failed: 0
+		});
+	}
+	/** Match jobs that can be claimed or need expired-attempt cleanup. */
+	eligibleJobs() {
+		const now = /* @__PURE__ */ new Date();
+		return (0, drizzle_orm.and)((0, drizzle_orm.eq)(tasksTable.queue, this.queueName), (0, drizzle_orm.or)((0, drizzle_orm.lte)(tasksTable.availableAt, now), (0, drizzle_orm.isNull)(tasksTable.availableAt)), (0, drizzle_orm.or)((0, drizzle_orm.eq)(tasksTable.status, "pending"), (0, drizzle_orm.eq)(tasksTable.status, "pending_retry"), (0, drizzle_orm.and)((0, drizzle_orm.eq)(tasksTable.status, "running"), (0, drizzle_orm.lt)(tasksTable.expireAt, now))));
+	}
+	async attemptDequeue(options) {
+		if (this.wasEmpty) {
+			const ready = this.db.select({ id: tasksTable.id }).from(tasksTable).where(this.eligibleJobs()).limit(1).get();
+			if (!ready) return null;
+		}
+		return this.db.transaction((txn) => {
+			const jobs = txn.select().from(tasksTable).where(this.eligibleJobs()).orderBy((0, drizzle_orm.asc)(tasksTable.priority), (0, drizzle_orm.asc)(tasksTable.createdAt)).limit(1).all();
+			this.wasEmpty = jobs.length === 0;
+			if (this.wasEmpty) return null;
+			(0, node_assert.default)(jobs.length === 1);
+			const job = jobs[0];
+			if (job.numRunsLeft === 0) {
+				if (this.options.keepFailedJobs) txn.update(tasksTable).set({
+					status: "failed",
+					expireAt: null,
+					availableAt: /* @__PURE__ */ new Date()
+				}).where((0, drizzle_orm.and)((0, drizzle_orm.eq)(tasksTable.id, job.id), (0, drizzle_orm.eq)(tasksTable.allocationId, job.allocationId))).run();
+				else txn.delete(tasksTable).where((0, drizzle_orm.and)((0, drizzle_orm.eq)(tasksTable.id, job.id), (0, drizzle_orm.eq)(tasksTable.allocationId, job.allocationId))).run();
+				return null;
+			}
+			const result = txn.update(tasksTable).set({
+				status: "running",
+				numRunsLeft: job.numRunsLeft - 1,
+				allocationId: generateAllocationId(),
+				expireAt: new Date((/* @__PURE__ */ new Date()).getTime() + options.timeoutSecs * 1e3)
+			}).where((0, drizzle_orm.and)((0, drizzle_orm.eq)(tasksTable.id, job.id), (0, drizzle_orm.eq)(tasksTable.allocationId, job.allocationId))).returning().all();
+			if (result.length === 0) return null;
+			(0, node_assert.default)(result.length === 1);
+			return result[0];
+		}, { behavior: "immediate" });
+	}
+	async finalize(id, alloctionId, status, availableAt = /* @__PURE__ */ new Date(), refundRetry = false) {
+		if (status === "completed" || status === "failed" && !this.options.keepFailedJobs) await this.db.delete(tasksTable).where((0, drizzle_orm.and)((0, drizzle_orm.eq)(tasksTable.id, id), (0, drizzle_orm.eq)(tasksTable.allocationId, alloctionId)));
+		else await this.db.update(tasksTable).set({
+			status,
+			expireAt: null,
+			availableAt,
+			numRunsLeft: refundRetry ? drizzle_orm.sql`${tasksTable.numRunsLeft} + 1` : drizzle_orm.sql`${tasksTable.numRunsLeft}`
+		}).where((0, drizzle_orm.and)((0, drizzle_orm.eq)(tasksTable.id, id), (0, drizzle_orm.eq)(tasksTable.allocationId, alloctionId)));
+	}
+	/**
+	* Cancel all non-running tasks in the queue.
+	* This includes tasks with status "pending", "pending_retry", and "failed".
+	* Running tasks are not affected.
+	* @returns The number of tasks that were cancelled
+	*/
+	async cancelAllNonRunning() {
+		const result = await this.db.delete(tasksTable).where((0, drizzle_orm.and)((0, drizzle_orm.eq)(tasksTable.queue, this.queueName), (0, drizzle_orm.or)((0, drizzle_orm.eq)(tasksTable.status, "pending"), (0, drizzle_orm.eq)(tasksTable.status, "pending_retry"), (0, drizzle_orm.eq)(tasksTable.status, "failed")))).returning({ id: tasksTable.id });
+		return result.length;
+	}
+};
+
+//#endregion
+//#region src/db.ts
+const DEFAULT_DB_OPTIONS = {
+	runMigrations: false,
+	walEnabled: true
+};
+function buildDBClient(dbPath, _options = {}) {
+	const options = {
+		...DEFAULT_DB_OPTIONS,
+		..._options
+	};
+	const sqlite = new better_sqlite3.default(dbPath);
+	if (options.walEnabled) {
+		sqlite.pragma("journal_mode = WAL");
+		sqlite.pragma("synchronous = NORMAL");
+	} else sqlite.pragma("journal_mode = DELETE");
+	sqlite.pragma("cache_size = -65536");
+	sqlite.pragma("foreign_keys = ON");
+	sqlite.pragma("temp_store = MEMORY");
+	const db = (0, drizzle_orm_better_sqlite3.drizzle)(sqlite, { schema: schema_exports });
+	if (options.runMigrations) migrateDB(db);
+	return db;
+}
+function migrateDB(db) {
+	const migrationsPath = node_path.default.resolve(node_path.default.dirname((0, node_url.fileURLToPath)(require("url").pathToFileURL(__filename).href)), "drizzle");
+	(0, drizzle_orm_better_sqlite3_migrator.migrate)(db, { migrationsFolder: migrationsPath });
+}
+
+//#endregion
+//#region src/types.ts
+/**
+* Error that signals the runner to re-enqueue the job after a delay.
+* This does NOT consume a retry attempt.
+*/
+var RetryAfterError = class extends Error {
+	delayMs;
+	constructor(delayMs) {
+		super("RetryAfter");
+		this.delayMs = delayMs;
+	}
+};
+
+//#endregion
+//#region src/runner.ts
+var Runner = class {
+	queue;
+	funcs;
+	opts;
+	stopping = false;
+	constructor(queue, funcs, opts) {
+		this.queue = queue;
+		this.funcs = funcs;
+		this.opts = opts;
+	}
+	async run() {
+		return this.runImpl(false);
+	}
+	stop() {
+		this.stopping = true;
+	}
+	async runUntilEmpty() {
+		return this.runImpl(true);
+	}
+	async runImpl(breakOnEmpty) {
+		const semaphore = new async_mutex.Semaphore(this.opts.concurrency);
+		const inFlight = /* @__PURE__ */ new Map();
+		while (!this.stopping) {
+			await semaphore.waitForUnlock();
+			const job = await this.queue.attemptDequeue({ timeoutSecs: this.opts.timeoutSecs });
+			if (!job) {
+				if (inFlight.size > 0 || !breakOnEmpty) {
+					await new Promise((resolve) => setTimeout(resolve, this.opts.pollIntervalMs));
+					continue;
+				}
+				(0, node_assert.default)(inFlight.size === 0);
+				(0, node_assert.default)(breakOnEmpty);
+				const queueStats = await this.queue.stats();
+				if (queueStats.pending + queueStats.pending_retry > 0) {
+					await new Promise((resolve) => setTimeout(resolve, this.opts.pollIntervalMs));
+					continue;
+				}
+				break;
+			}
+			const [_, release] = await semaphore.acquire();
+			inFlight.set(job.id, this.runOnce(job).finally(() => {
+				inFlight.delete(job.id);
+				release();
+			}));
+		}
+		await Promise.allSettled(inFlight.values());
+	}
+	async runOnce(job) {
+		(0, node_assert.default)(job.allocationId);
+		const runNumber = job.maxNumRuns - job.numRunsLeft - 1;
+		let parsed;
+		try {
+			parsed = JSON.parse(job.payload);
+			if (this.opts.validator) parsed = this.opts.validator.parse(parsed);
+		} catch (e) {
+			await this.funcs.onError?.({
+				id: job.id.toString(),
+				error: e,
+				priority: job.priority,
+				runNumber,
+				numRetriesLeft: job.numRunsLeft
+			}).catch(() => {});
+			await this.queue.finalize(job.id, job.allocationId, job.numRunsLeft <= 0 ? "failed" : "pending_retry");
+			return;
+		}
+		const abortController = new AbortController();
+		const dequeuedJob = {
+			id: job.id.toString(),
+			data: parsed,
+			priority: job.priority,
+			runNumber,
+			abortSignal: abortController.signal
+		};
+		try {
+			let timer;
+			let result;
+			try {
+				result = await Promise.race([this.funcs.run(dequeuedJob), new Promise((_, reject) => {
+					timer = setTimeout(() => {
+						abortController.abort();
+						reject(/* @__PURE__ */ new Error("Timeout"));
+					}, this.opts.timeoutSecs * 1e3);
+				})]);
+			} finally {
+				clearTimeout(timer);
+			}
+			await this.funcs.onComplete?.(dequeuedJob, result);
+			await this.queue.finalize(job.id, job.allocationId, "completed");
+		} catch (e) {
+			if (e instanceof RetryAfterError) {
+				await this.queue.finalize(job.id, job.allocationId, "pending_retry", new Date(Date.now() + e.delayMs), true);
+				return;
+			}
+			await this.funcs.onError?.({
+				...dequeuedJob,
+				error: e,
+				runNumber,
+				numRetriesLeft: job.numRunsLeft
+			}).catch(() => {});
+			await this.queue.finalize(job.id, job.allocationId, job.numRunsLeft <= 0 ? "failed" : "pending_retry");
+		}
+	}
+};
+
+//#endregion
+exports.RetryAfterError = RetryAfterError;
+exports.Runner = Runner;
+exports.SqliteQueue = SqliteQueue;
+exports.buildDBClient = buildDBClient;
+exports.migrateDB = migrateDB;

@@ -1,0 +1,22 @@
+{
+  "name": "sherif-linux-x64",
+  "version": "1.6.1",
+  "description": "Opinionated, zero-config linter for JavaScript monorepos",
+  "keywords": [
+    "cli",
+    "javascript",
+    "monorepo",
+    "linter"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/QuiiBz/sherif.git"
+  },
+  "bugs": {
+    "url": "https://github.com/QuiiBz/sherif/issues"
+  },
+  "homepage": "https://github.com/QuiiBz/sherif#readme",
+  "license": "MIT",
+  "os": ["linux"],
+  "cpu": ["x64"]
+}

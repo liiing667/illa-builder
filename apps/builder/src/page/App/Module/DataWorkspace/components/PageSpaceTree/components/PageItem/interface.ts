@@ -6,4 +6,6 @@ export interface PageItemProps {
   subPagePaths?: Set<string>
   currentSubPagePath?: string
   currentPagePath: string
+  batchSelected?: boolean
+  onBatchSelect?: (pageName: string, selected: boolean) => void
 }

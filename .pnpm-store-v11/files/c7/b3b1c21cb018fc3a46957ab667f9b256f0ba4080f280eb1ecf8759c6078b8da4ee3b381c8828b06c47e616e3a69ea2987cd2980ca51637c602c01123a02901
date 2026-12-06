@@ -1,0 +1,33 @@
+import { Button as BaseButton } from '@base-ui/react/button';
+import { type ReactNode } from 'react';
+import type { ControlShape, IconElement, Size } from '../../types.js';
+export type ButtonVariant = 'primary' | 'neutral' | 'ghost' | 'danger';
+export interface ButtonProps extends BaseButton.Props {
+    /** `primary` for the one action a view exists for, `neutral` for the rest, `ghost` in toolbars, `danger` to confirm a destructive action. */
+    variant?: ButtonVariant;
+    size?: Size;
+    shape?: ControlShape;
+    /** A Lucide element, before the label. With no children the button is square and needs `aria-label`. */
+    icon?: IconElement;
+    /** A Lucide element after the label, such as a chevron or an arrow that says where the action leads. */
+    iconEnd?: IconElement;
+    /** Ignores presses immediately; after 300ms, shows a Spinner in place of an icon, or centered over a text-only label. */
+    loading?: boolean;
+    /** Accessible loading feedback, such as "Saving": a description for text buttons, or a name for icon-only buttons. */
+    loadingLabel?: string;
+    children?: ReactNode;
+}
+export interface ButtonClassesOptions {
+    variant?: ButtonVariant;
+    size?: Size;
+    shape?: ControlShape;
+    /** A square button with only an icon. */
+    iconOnly?: boolean;
+}
+/**
+ * The classes that make an element look like a Button. Use them on a link
+ * that should look like an action: `<a className={buttonClasses({ variant: 'primary' })} href="/start">`.
+ */
+export declare function buttonClasses({ variant, size, shape, iconOnly }?: ButtonClassesOptions): string;
+/** Starts an action. A flat control with shared pressed feedback. */
+export declare const Button: import("react").ForwardRefExoticComponent<Omit<ButtonProps, "ref"> & import("react").RefAttributes<HTMLElement>>;

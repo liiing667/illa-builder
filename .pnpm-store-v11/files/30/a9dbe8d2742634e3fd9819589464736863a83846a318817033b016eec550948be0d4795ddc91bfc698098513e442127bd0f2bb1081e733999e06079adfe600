@@ -1,0 +1,47 @@
+{
+  "name": "metascraper-image",
+  "description": "Metascraper rule to extract the image from HTML using Open Graph, JSON-LD, and fallback selectors.",
+  "homepage": "https://github.com/microlinkhq/metascraper/packages/metascraper-image",
+  "version": "5.56.2",
+  "types": "src/index.d.ts",
+  "main": "src/index.js",
+  "author": {
+    "email": "hello@microlink.io",
+    "name": "microlink.io",
+    "url": "https://microlink.io"
+  },
+  "repository": {
+    "directory": "packages/metascraper-image",
+    "type": "git",
+    "url": "git+https://github.com/microlinkhq/metascraper.git#master"
+  },
+  "bugs": {
+    "url": "https://github.com/microlinkhq/metascraper/issues"
+  },
+  "keywords": [
+    "extract",
+    "html",
+    "image",
+    "json-ld",
+    "metadata",
+    "metascraper",
+    "og:image",
+    "open-graph",
+    "scraper",
+    "thumbnail"
+  ],
+  "dependencies": {
+    "@metascraper/helpers": "5.56.2"
+  },
+  "engines": {
+    "node": ">= 22"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "test": "exit 0"
+  },
+  "license": "MIT",
+  "gitHead": "63168a1c6ab9fa67552a13fd9e4a60ad4c10f953"
+}

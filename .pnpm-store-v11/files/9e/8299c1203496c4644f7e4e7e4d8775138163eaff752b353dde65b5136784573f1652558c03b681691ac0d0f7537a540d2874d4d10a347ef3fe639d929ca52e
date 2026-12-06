@@ -1,0 +1,43 @@
+# [1.2.0](https://github.com/defenseunicorns-dashdays/2025-10-unicorn-lint/compare/v1.1.3...v1.2.0) (2026-02-09)
+
+
+### Features
+
+* convert project to TypeScript everywhere ([#102](https://github.com/defenseunicorns-dashdays/2025-10-unicorn-lint/issues/102)) ([00c1d1f](https://github.com/defenseunicorns-dashdays/2025-10-unicorn-lint/commit/00c1d1f385183526a9e39baab6d909c96e24605b))
+
+## [1.1.3](https://github.com/defenseunicorns-dashdays/2025-10-unicorn-lint/compare/v1.1.2...v1.1.3) (2026-02-09)
+
+### Bug Fixes
+
+- release dependency updates ([#68](https://github.com/defenseunicorns-dashdays/2025-10-unicorn-lint/issues/68)) ([d3a2d4c](https://github.com/defenseunicorns-dashdays/2025-10-unicorn-lint/commit/d3a2d4c26cf1e78472a608c9c209e9c86b33a108))
+
+## [1.1.2](https://github.com/defenseunicorns-dashdays/2025-10-unicorn-lint/compare/v1.1.1...v1.1.2) (2025-10-22)
+
+### Bug Fixes
+
+- **docs:** define override process ([#26](https://github.com/defenseunicorns-dashdays/2025-10-unicorn-lint/issues/26)) ([3e1e9d1](https://github.com/defenseunicorns-dashdays/2025-10-unicorn-lint/commit/3e1e9d1d2f9e6655352d9206c37cd0255891fec0)), closes [#10](https://github.com/defenseunicorns-dashdays/2025-10-unicorn-lint/issues/10)
+
+## [1.1.1](https://github.com/defenseunicorns-dashdays/2025-10-unicorn-lint/compare/v1.1.0...v1.1.1) (2025-10-21)
+
+### Bug Fixes
+
+- **docs:** publish docs ([778dd39](https://github.com/defenseunicorns-dashdays/2025-10-unicorn-lint/commit/778dd3902ca59bb85a12b132a979ffc5ffb7550c))
+
+# [1.1.0](https://github.com/defenseunicorns-dashdays/2025-10-unicorn-lint/compare/v1.0.0...v1.1.0) (2025-10-21)
+
+### Bug Fixes
+
+- **imports:** update imports in new rulesets ([fdb755f](https://github.com/defenseunicorns-dashdays/2025-10-unicorn-lint/commit/fdb755f551e0faa211b6c55001af7a494a0e862d))
+
+### Features
+
+- create strict ruleset ([680312f](https://github.com/defenseunicorns-dashdays/2025-10-unicorn-lint/commit/680312f3fe9b086d1129b700743b6e1115beb537))
+
+# 1.0.0 (2025-10-21)
+
+### Bug Fixes
+
+- **ci:** configure GPG signing in CI ([768d8b8](https://github.com/defenseunicorns-dashdays/2025-10-unicorn-lint/commit/768d8b8af13416b02f65a6c18799ddee2dd33556))
+- **ci:** set bot info ([8dccdc2](https://github.com/defenseunicorns-dashdays/2025-10-unicorn-lint/commit/8dccdc278895ea0511be8f728a0208244df0a2ce))
+- **ci:** Set release bot info ([88c0ae4](https://github.com/defenseunicorns-dashdays/2025-10-unicorn-lint/commit/88c0ae44978ff6bdadbaac901ca558ea73daab16))
+- **ci:** use beta version of release ([a10adc2](https://github.com/defenseunicorns-dashdays/2025-10-unicorn-lint/commit/a10adc224981be5fe4e4c80203bf8204fd715a5b))

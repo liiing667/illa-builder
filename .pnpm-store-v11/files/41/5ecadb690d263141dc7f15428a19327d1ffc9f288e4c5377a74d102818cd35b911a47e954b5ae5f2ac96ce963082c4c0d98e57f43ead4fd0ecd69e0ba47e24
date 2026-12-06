@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../src/internal/popup.tsx"],
+  "sourcesContent": ["/** Base UI's Positioner props that every folded `Popup` part accepts. */\nconst positionerKeys = [\n  'side',\n  'align',\n  'collisionAvoidance',\n  'collisionBoundary',\n  'sticky',\n  'anchor',\n  'positionMethod',\n  'disableAnchorTracking',\n  'alignItemWithTrigger',\n] as const;\n\ntype PositionerKey = (typeof positionerKeys)[number];\n\n/**\n * Splits a folded Popup's props into the ones for Base UI's Positioner and\n * the rest, for its Popup.\n */\nexport function splitPositioner<Props extends object>(props: Props) {\n  const positioner: Record<string, unknown> = {};\n  const rest: Record<string, unknown> = {};\n  for (const [key, value] of Object.entries(props)) {\n    if ((positionerKeys as readonly string[]).includes(key)) {\n      if (value !== undefined) positioner[key] = value;\n    } else {\n      rest[key] = value;\n    }\n  }\n  return [positioner, rest as Omit<Props, PositionerKey>] as const;\n}\n"],
+  "mappings": ";AACA,IAAMA,EAAiB,CACrB,OACA,QACA,qBACA,oBACA,SACA,SACA,iBACA,wBACA,sBACF,EAQO,SAASC,EAAsCC,EAAc,CAClE,IAAMC,EAAsC,CAAC,EACvCC,EAAgC,CAAC,EACvC,OAAW,CAACC,EAAKC,CAAK,IAAK,OAAO,QAAQJ,CAAK,EACxCF,EAAqC,SAASK,CAAG,EAChDC,IAAU,SAAWH,EAAWE,CAAG,EAAIC,GAE3CF,EAAKC,CAAG,EAAIC,EAGhB,MAAO,CAACH,EAAYC,CAAkC,CACxD",
+  "names": ["positionerKeys", "splitPositioner", "props", "positioner", "rest", "key", "value"]
+}

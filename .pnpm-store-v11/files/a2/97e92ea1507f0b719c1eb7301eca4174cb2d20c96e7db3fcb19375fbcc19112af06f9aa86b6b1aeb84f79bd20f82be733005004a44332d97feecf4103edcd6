@@ -1,0 +1,98 @@
+
+//#region src/endpoint/tunnel/handshake.ts
+const START_TUNNEL_PATH = "/_/start-tunnel";
+/** Handshake deadline — mirrors the tunnel server's own 5s timeout. */
+const HANDSHAKE_TIMEOUT_MS = 5e3;
+/**
+* Run the receiver side of the /_/start-tunnel exchange on its stream.
+* Resolves with an outcome; never rejects.
+*/
+function performHandshake(req, res, creds, timeoutMs = HANDSHAKE_TIMEOUT_MS) {
+	return new Promise((resolve) => {
+		let settled = false;
+		const finish = (outcome) => {
+			if (settled) return;
+			settled = true;
+			clearTimeout(deadline);
+			resolve(outcome);
+		};
+		const deadline = setTimeout(() => {
+			finish({
+				kind: "retryable",
+				reason: `handshake trailers not received within ${timeoutMs}ms`
+			});
+			req.stream.destroy();
+		}, timeoutMs);
+		deadline.unref();
+		const onTrailers = (trailers) => {
+			const status = trailers["tunnel-status"];
+			if (status !== "ok") {
+				if (status === "unauthorized" || status === "bad-tunnel-name") finish({
+					kind: "fatal",
+					reason: `tunnel-status: ${String(status)}`
+				});
+				else finish({
+					kind: "retryable",
+					reason: `tunnel-status: ${String(status ?? "<missing>")}`
+				});
+				return;
+			}
+			const tunnelName = trailers["tunnel-name"];
+			const proxyUrl = trailers["proxy-url"];
+			const tunnelUrl = trailers["tunnel-url"];
+			if (typeof tunnelName !== "string" || typeof proxyUrl !== "string" || typeof tunnelUrl !== "string") {
+				finish({
+					kind: "retryable",
+					reason: "handshake ok but proxy-url/tunnel-url/tunnel-name missing"
+				});
+				return;
+			}
+			if (tunnelName !== creds.tunnelName) {
+				finish({
+					kind: "fatal",
+					reason: `tunnel-name mismatch: requested ${JSON.stringify(creds.tunnelName)}, got ${JSON.stringify(tunnelName)}`
+				});
+				return;
+			}
+			finish({
+				kind: "ok",
+				info: {
+					tunnelName,
+					proxyUrl,
+					tunnelUrl
+				}
+			});
+		};
+		req.stream.on("trailers", onTrailers);
+		req.on("end", () => {
+			if (!settled && req.trailers && Object.keys(req.trailers).length > 0) onTrailers(req.trailers);
+		});
+		req.on("error", (err) => {
+			finish({
+				kind: "retryable",
+				reason: `handshake stream error: ${err.message}`
+			});
+		});
+		req.stream.on("close", () => {
+			finish({
+				kind: "retryable",
+				reason: "handshake stream closed before trailers"
+			});
+		});
+		req.resume();
+		res.writeHead(200, {
+			authorization: `Bearer ${creds.authToken}`,
+			"environment-id": creds.environmentId,
+			"tunnel-name": creds.tunnelName,
+			"tunnel-worker-id": creds.tunnelWorkerId,
+			"tunnel-connection-id": creds.tunnelConnectionId,
+			...creds.supportsDrain && { "supports-drain": "true" },
+			...creds.supportsClientDrain && { "supports-client-drain": "true" }
+		});
+		res.end();
+	});
+}
+
+//#endregion
+exports.START_TUNNEL_PATH = START_TUNNEL_PATH;
+exports.performHandshake = performHandshake;

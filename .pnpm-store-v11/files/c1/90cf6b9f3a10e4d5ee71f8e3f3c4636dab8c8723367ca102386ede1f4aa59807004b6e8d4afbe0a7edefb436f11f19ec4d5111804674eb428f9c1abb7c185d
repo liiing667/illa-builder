@@ -1,0 +1,19 @@
+import { Toast as BaseToast } from '@base-ui/react/toast';
+export type ProviderProps = BaseToast.Provider.Props;
+/** Holds the toasts. Wrap the app in it once. `timeout` (default 5000ms) and `limit` (default 3) apply to every toast. */
+export declare const Provider: import("react").FC<import("@base-ui/react").ToastProviderProps>;
+/**
+ * Adds, updates and closes toasts: `add({ title, description, type, actionProps, timeout })`.
+ * `type` is the tone: "success", "warning", "danger", or none for neutral.
+ */
+export declare const useToastManager: typeof BaseToast.useToastManager;
+/** A manager for code outside React. Pass it to `Provider` as `toastManager`. */
+export declare const createToastManager: typeof BaseToast.createToastManager;
+export interface ViewportProps extends BaseToast.Viewport.Props {
+    /** Where the toasts are portaled to. Default `document.body`. */
+    container?: BaseToast.Portal.Props['container'];
+    /** The accessible name of each toast's X button. Default "Close". */
+    closeLabel?: string;
+}
+/** Shows the toasts: top-right, or across the top below `breakpoint-sm`. Render it once, inside Provider. */
+export declare const Viewport: import("react").ForwardRefExoticComponent<Omit<ViewportProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;

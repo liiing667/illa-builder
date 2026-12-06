@@ -1,0 +1,37 @@
+import type { Inline } from '../model.js';
+import { type InlineNode } from './ast.js';
+import { type InlineSyntax, type MarkdownOptions } from './options.js';
+/** Link reference definitions, keyed by normalized label. */
+export type RefMap = Map<string, {
+    readonly destination: string;
+    readonly title: string;
+}>;
+/**
+ * Parses a paragraph's inline content into the document model. Link
+ * reference definitions are not available here, so reference links stay text.
+ */
+export declare function parseInline(src: string, options?: MarkdownOptions): Inline;
+/**
+ * Parses inline content to syntax tree nodes. `src` should already be
+ * trimmed. `autolinks` turns on GFM autolink literals.
+ */
+export declare function parseInlines(src: string, refs: RefMap, syntax?: readonly InlineSyntax[], autolinks?: boolean): InlineNode[];
+/** An open tag, as defined in the spec's "Raw HTML" section. Shared with the HTML block rules. */
+export declare const OPENTAG = "<[A-Za-z][A-Za-z0-9-]*(?:[ \\t\\n]+[a-zA-Z_:][a-zA-Z0-9:._-]*(?:[ \\t\\n]*=[ \\t\\n]*(?:[^\"'=<>`\\x00-\\x20]+|'[^']*'|\"[^\"]*\"))?)*[ \\t\\n]*/?>";
+export declare const CLOSETAG = "</[A-Za-z][A-Za-z0-9-]*[ \\t\\n]*>";
+/** The URI and e-mail address of an autolink (`<…>`), as regular expression sources. The serializer uses them too. */
+export declare const AUTOLINK_URI = "[A-Za-z][A-Za-z0-9.+-]{1,31}:[^<>\\x00-\\x20]*";
+export declare const AUTOLINK_EMAIL = "[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*";
+/** Unicode whitespace as the spec defines it (Zs plus tab, LF, FF, CR). */
+export declare function isUnicodeWhitespace(ch: string): boolean;
+/** Unicode punctuation as the spec defines it (categories P and S). */
+export declare function isUnicodePunctuation(ch: string): boolean;
+/** Decodes the entity references in HTML text, such as a section title. */
+export declare function decodeEntities(s: string): string;
+/** Applies backslash escapes and entities, for link destinations, titles and info strings. */
+export declare function unescapeString(s: string): string;
+/**
+ * Parses link reference definitions at the start of a paragraph's raw
+ * content into `refs`. Returns the rest of the content.
+ */
+export declare function extractReferences(content: string, refs: RefMap): string;

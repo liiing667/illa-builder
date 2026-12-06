@@ -1,0 +1,28 @@
+import type { CSSProperties } from "react";
+import type { PrismTheme } from "prism-react-renderer";
+export type MagicCommentConfig = {
+    className: string;
+    line?: string;
+    block?: {
+        start: string;
+        end: string;
+    };
+};
+export declare function parseCodeBlockTitle(metastring?: string): string;
+export declare function containsLineNumbers(metastring?: string): boolean;
+type ParseCodeLinesParam = {
+    metastring: string | undefined;
+    language: string | undefined;
+    magicComments: MagicCommentConfig[];
+};
+type CodeLineClassNames = {
+    [lineIndex: number]: string[];
+};
+type ParsedCodeLines = {
+    code: string;
+    lineClassNames: CodeLineClassNames;
+};
+export declare function parseLines(code: string, params: ParseCodeLinesParam): ParsedCodeLines;
+declare function parseClassNameLanguage(className: string | undefined): string | undefined;
+export { parseClassNameLanguage as parseLanguage };
+export declare function getPrismCssVariables(prismTheme: PrismTheme): CSSProperties;

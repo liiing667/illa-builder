@@ -1,0 +1,15 @@
+import { Collapsible as BaseCollapsible } from '@base-ui/react/collapsible';
+import type { Size } from '../../types.js';
+export interface RootProps extends BaseCollapsible.Root.Props {
+    size?: Exclude<Size, 'xs'>;
+}
+/** Hides content behind one trigger until people ask for it. Holds a Trigger and a Panel. */
+export declare const Root: import("react").ForwardRefExoticComponent<Omit<RootProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;
+export interface TriggerProps extends BaseCollapsible.Trigger.Props {
+}
+/** A ghost key with a chevron at the end that points up while the panel is open. */
+export declare const Trigger: import("react").ForwardRefExoticComponent<Omit<TriggerProps, "ref"> & import("react").RefAttributes<HTMLButtonElement>>;
+export interface PanelProps extends BaseCollapsible.Panel.Props {
+}
+/** The hidden content. It fades and rises in; its height does not animate. */
+export declare const Panel: import("react").ForwardRefExoticComponent<Omit<PanelProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;

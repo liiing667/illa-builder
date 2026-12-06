@@ -1,0 +1,48 @@
+import { useRender } from '@base-ui/react/use-render';
+import type { IconElement, Tone } from '../../types.js';
+export type BadgeProps = Omit<useRender.ComponentProps<'span'>, 'color'> & {
+    /** Text density: sm (default) keeps 13px text; xs uses 11px. Both are 20px tall. */
+    size?: 'xs' | 'sm';
+    /** A Lucide element before the text, drawn at 12px. */
+    icon?: IconElement;
+} & ({
+    /** A tag, with an optional color chosen by the user. The default tone. */
+    tone?: 'neutral';
+    /** Any CSS color. Tints the fill; text and icon stay ink. Sets `--mu-badge-color`. */
+    color?: string;
+} | {
+    /** A status tone, `outline` for a quiet label, or `primary` for the one label that should stand out. */
+    tone: Exclude<Tone, 'neutral'> | 'outline' | 'primary';
+    color?: never;
+});
+export interface BadgeClassesOptions {
+    size?: BadgeProps['size'];
+    tone?: BadgeProps['tone'];
+}
+/**
+ * The classes that make an element look like a Badge. Use them on an app's
+ * own label, such as a tag that is also a link:
+ * `<a className={badgeClasses()} href="/tags/work">work</a>`.
+ */
+export declare function badgeClasses({ tone, size }?: BadgeClassesOptions): string;
+/** A tag or status label: one or two words, in a pill. A label wider than its container ends in an ellipsis. */
+export declare const Badge: import("react").ForwardRefExoticComponent<(Omit<Omit<useRender.ComponentProps<"span", {}, import("@base-ui/react").HTMLProps>, "color"> & {
+    /** Text density: sm (default) keeps 13px text; xs uses 11px. Both are 20px tall. */
+    size?: "xs" | "sm";
+    /** A Lucide element before the text, drawn at 12px. */
+    icon?: IconElement;
+} & {
+    /** A tag, with an optional color chosen by the user. The default tone. */
+    tone?: "neutral";
+    /** Any CSS color. Tints the fill; text and icon stay ink. Sets `--mu-badge-color`. */
+    color?: string;
+}, "ref"> | Omit<Omit<useRender.ComponentProps<"span", {}, import("@base-ui/react").HTMLProps>, "color"> & {
+    /** Text density: sm (default) keeps 13px text; xs uses 11px. Both are 20px tall. */
+    size?: "xs" | "sm";
+    /** A Lucide element before the text, drawn at 12px. */
+    icon?: IconElement;
+} & {
+    /** A status tone, `outline` for a quiet label, or `primary` for the one label that should stand out. */
+    tone: Exclude<Tone, "neutral"> | "outline" | "primary";
+    color?: never;
+}, "ref">) & import("react").RefAttributes<HTMLSpanElement>>;

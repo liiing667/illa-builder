@@ -1,0 +1,119 @@
+"use strict";
+/* ============================================================================
+ * Copyright (c) Palo Alto Networks
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ * ========================================================================== */
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.getSchemaName = getSchemaName;
+/**
+ * Extracts enum values from a schema, including when wrapped in allOf.
+ */
+function getEnumFromSchema(schema) {
+    if (schema.enum) {
+        return schema.enum;
+    }
+    if (schema.allOf && Array.isArray(schema.allOf)) {
+        for (const item of schema.allOf) {
+            if (item.enum) {
+                return item.enum;
+            }
+        }
+    }
+    return undefined;
+}
+/**
+ * Extracts the type from a schema, including when wrapped in allOf.
+ */
+function getTypeFromSchema(schema) {
+    if (schema.type) {
+        return schema.type;
+    }
+    if (schema.allOf && Array.isArray(schema.allOf)) {
+        for (const item of schema.allOf) {
+            if (item.type) {
+                return item.type;
+            }
+        }
+    }
+    return undefined;
+}
+// OpenAPI 3.1 / JSON Schema 2020-12 allows `type` to be an array of type names
+// (e.g. `["string", "null"]`). Normalize to a single name and a pretty-printed
+// union form joined with ` | `.
+function normalizeType(type) {
+    if (Array.isArray(type)) {
+        const filtered = type.filter((t) => typeof t === "string");
+        if (filtered.length === 0)
+            return { isUnion: false };
+        if (filtered.length === 1)
+            return { single: filtered[0], isUnion: false };
+        return { pretty: filtered.join(" | "), isUnion: true };
+    }
+    if (typeof type === "string")
+        return { single: type, isUnion: false };
+    return { isUnion: false };
+}
+function prettyName(schema, circular) {
+    var _a, _b, _c, _d, _e;
+    // Handle enum-only schemas (valid in JSON Schema)
+    // When enum is present without explicit type, treat as string
+    if (schema.enum && !schema.type) {
+        return "string";
+    }
+    const t = normalizeType(schema.type);
+    if (schema.format) {
+        if (t.single) {
+            return `${t.single}<${schema.format}>`;
+        }
+        if (t.isUnion) {
+            return `(${t.pretty})<${schema.format}>`;
+        }
+        return schema.format;
+    }
+    if (schema.allOf) {
+        if (typeof schema.allOf[0] === "string") {
+            // @ts-ignore
+            if (schema.allOf[0].includes("circular")) {
+                return schema.allOf[0];
+            }
+        }
+        // Check if allOf contains an enum - if so, return the type from allOf
+        const enumFromAllOf = getEnumFromSchema(schema);
+        if (enumFromAllOf) {
+            const typeFromAllOf = getTypeFromSchema(schema);
+            return typeFromAllOf !== null && typeFromAllOf !== void 0 ? typeFromAllOf : "string";
+        }
+        return "object";
+    }
+    if (schema.oneOf) {
+        return "object";
+    }
+    if (schema.anyOf) {
+        return "object";
+    }
+    if (t.single === "object") {
+        return (_b = (_a = schema.xml) === null || _a === void 0 ? void 0 : _a.name) !== null && _b !== void 0 ? _b : t.single;
+    }
+    if (t.single === "array") {
+        return (_d = (_c = schema.xml) === null || _c === void 0 ? void 0 : _c.name) !== null && _d !== void 0 ? _d : t.single;
+    }
+    if (t.isUnion) {
+        return schema.title ? `${schema.title} (${t.pretty})` : t.pretty;
+    }
+    if (schema.title && t.single) {
+        return `${schema.title} (${t.single})`;
+    }
+    return (_e = schema.title) !== null && _e !== void 0 ? _e : t.single;
+}
+function getSchemaName(schema, circular) {
+    var _a;
+    if (schema.items) {
+        const items = schema.items;
+        const inner = getSchemaName(items, circular);
+        const needsParens = Array.isArray(items.type) && items.type.length > 1;
+        return needsParens ? `(${inner})[]` : `${inner}[]`;
+    }
+    return (_a = prettyName(schema, circular)) !== null && _a !== void 0 ? _a : "";
+}

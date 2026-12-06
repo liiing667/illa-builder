@@ -1,0 +1,4 @@
+import type { Doc } from '../model.js';
+import type { MarkdownOptions } from './options.js';
+export { parseAst } from './blocks.js';
+export declare function parseMarkdown(src: string, options?: MarkdownOptions): Doc;

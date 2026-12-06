@@ -1,0 +1,9 @@
+import { type Doc } from '../model.js';
+export declare function htmlToDoc(html: string, parser?: DOMParser): Doc;
+/**
+ * Whether clipboard HTML only lays out and colors plain text, as code
+ * editors and terminals write it: lines as `<div>`s of colored `<span>`s,
+ * with no headings, lists, links or bold. Markdown copied from such an app
+ * arrives this way, so its plain text is read as Markdown instead.
+ */
+export declare function isStyledText(html: string): boolean;

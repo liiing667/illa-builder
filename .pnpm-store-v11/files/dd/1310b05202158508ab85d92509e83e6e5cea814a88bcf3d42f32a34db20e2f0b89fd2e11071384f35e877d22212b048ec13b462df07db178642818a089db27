@@ -1,0 +1,78 @@
+var __classPrivateFieldGet = (this && this.__classPrivateFieldGet) || function (receiver, state, kind, f) {
+    if (kind === "a" && !f) throw new TypeError("Private accessor was defined without a getter");
+    if (typeof state === "function" ? receiver !== state || !f : !state.has(receiver)) throw new TypeError("Cannot read private member from an object whose class did not declare it");
+    return kind === "m" ? f : kind === "a" ? f.call(receiver) : f ? f.value : state.get(receiver);
+};
+var _LRUCache_map;
+class LRUCache {
+    constructor(max = 100) {
+        this.max = max;
+        _LRUCache_map.set(this, new Map());
+    }
+    get(key) {
+        const value = __classPrivateFieldGet(this, _LRUCache_map, "f").get(key);
+        if (value !== undefined) {
+            __classPrivateFieldGet(this, _LRUCache_map, "f").delete(key);
+            __classPrivateFieldGet(this, _LRUCache_map, "f").set(key, value);
+        }
+        return value;
+    }
+    set(key, value) {
+        __classPrivateFieldGet(this, _LRUCache_map, "f").delete(key);
+        __classPrivateFieldGet(this, _LRUCache_map, "f").set(key, value);
+        if (__classPrivateFieldGet(this, _LRUCache_map, "f").size > this.max) {
+            __classPrivateFieldGet(this, _LRUCache_map, "f").delete(__classPrivateFieldGet(this, _LRUCache_map, "f").keys().next().value);
+        }
+    }
+    clear() {
+        __classPrivateFieldGet(this, _LRUCache_map, "f").clear();
+    }
+}
+_LRUCache_map = new WeakMap();
+const registeredCaches = [];
+export function createCache(max) {
+    const cache = new LRUCache(max);
+    registeredCaches.push(cache);
+    return cache;
+}
+export function clearIntlCache() {
+    for (const cache of registeredCaches)
+        cache.clear();
+}
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('languagechange', clearIntlCache);
+}
+function cacheKey(locale, options) {
+    return `${locale}\u0000${options ? JSON.stringify(options) : ''}`;
+}
+const dateTimeFormats = createCache();
+export function dateTimeFormat(locale, options) {
+    const key = cacheKey(locale, options);
+    let format = dateTimeFormats.get(key);
+    if (!format)
+        dateTimeFormats.set(key, (format = new Intl.DateTimeFormat(locale, options)));
+    return format;
+}
+const relativeTimeFormats = createCache();
+export function relativeTimeFormat(locale, options) {
+    const key = cacheKey(locale, options);
+    let format = relativeTimeFormats.get(key);
+    if (!format)
+        relativeTimeFormats.set(key, (format = new Intl.RelativeTimeFormat(locale, options)));
+    return format;
+}
+const numberFormats = createCache();
+export function numberFormat(locale, options) {
+    const key = cacheKey(locale, options);
+    let format = numberFormats.get(key);
+    if (!format)
+        numberFormats.set(key, (format = new Intl.NumberFormat(locale, options)));
+    return format;
+}
+const locales = createCache();
+export function getLocale(tag) {
+    let value = locales.get(tag);
+    if (!value)
+        locales.set(tag, (value = new Intl.Locale(tag)));
+    return value;
+}

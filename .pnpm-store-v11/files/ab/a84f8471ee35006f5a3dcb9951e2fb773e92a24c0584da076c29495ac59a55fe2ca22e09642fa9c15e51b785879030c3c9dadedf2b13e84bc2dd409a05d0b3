@@ -1,0 +1,267 @@
+# @usememos/canvas
+
+A small drawing engine for [memos](https://github.com/usememos/memos): freehand strokes, a few shapes and arrows, a word next to a mark, on a phone, a tablet or a desktop. A drawing is saved as a PNG attachment of a memo with the editable scene embedded in the file, so it shows as a plain image everywhere and reopens editable in memos.
+
+- One package, `@usememos/canvas`, with zero runtime dependencies. The core works without a framework; `@usememos/canvas/react` is a thin React component.
+- The engine draws and edits a scene. The app around it (memos) owns the toolbar, dialogs, strings, theme and the save flow.
+- Boring technology: Canvas 2D, pointer events, JSON in a compressed PNG text chunk.
+
+Status: the Must and Should tiers are built and tested in Chromium. Published to npm as [`@usememos/canvas`](https://www.npmjs.com/package/@usememos/canvas); the first release is `26.11.0` (2026-11-03). Versions follow memos' CalVer and do not signal breaking changes, so pin an exact version. There are no device measurements: phone gates run in Chromium emulation (see [docs/plan.md](docs/plan.md)).
+
+## Use it with React
+
+```tsx
+import { Canvas, type CanvasHandle } from '@usememos/canvas/react';
+import { drawingFileName, readScenePng } from '@usememos/canvas';
+import { useRef } from 'react';
+
+function DrawingSheet({ file, onDone }: { file?: Blob; onDone(file: File): void }) {
+  const canvas = useRef<CanvasHandle>(null);
+  const open = async () => {
+    if (!file) return;
+    const { scene } = await readScenePng(file);
+    if (scene) canvas.current?.setScene(scene);
+    else canvas.current?.insertImage(file, { background: true }); // a plain picture: draw on top of it
+  };
+  const done = async () => {
+    const blob = await canvas.current!.exportPng();
+    onDone(new File([blob], drawingFileName(), { type: 'image/png' }));
+  };
+  return (
+    <div style={{ height: '100%' }}>
+      <button onClick={() => canvas.current?.setTool('pen')}>Pen</button>
+      <button onClick={() => canvas.current?.undo()}>Undo</button>
+      <button onClick={done}>Done</button>
+      <Canvas
+        ref={canvas}
+        autoFocus
+        ariaLabel="Drawing"
+        theme={{ paper: 'oklch(0.99 0 0)', text: '#1e1e1e', selection: '#4f7cff' }}
+        onChange={(scene, { elementCount, size }) => console.log(elementCount, size)}
+      />
+    </div>
+  );
+}
+```
+
+The component fills its parent. `initialScene` and `autoFocus` are read on mount; `theme`, `readOnly`, `tools` and the callbacks follow prop changes. The ref is the handle described below.
+
+Use optional `onError({ operation, cause, fileId?, font? })` to show recoverable failures.
+Operations are `insert-image`, `load-image`, `load-font`, `export-png` and `export-svg`.
+Direct `insertImage()`/`exportPng()` calls still reject, and `exportSvg()` still
+throws, so catch them in host actions. Native image drop/paste reports failures
+through this callback and consumes the rejection. React uses the latest callback.
+Failed image imports preserve existing content, selection and history.
+PNG export rejects when a required image cannot decode; retry reloads failed
+assets. Each export captures its scene and assets when requested, so later edits
+or opening another scene cannot replace its content. SVG remains synchronous:
+it embeds image bytes and rejects missing or already failed assets without
+waiting for decoding. Export failure never marks the drawing saved.
+
+Declare custom fonts in the host before mounting the canvas. Font loads are
+shared per document and include the drawing's actual characters, including
+unicode-range faces. Late fonts refresh text bounds and attached connectors
+through saved and history snapshots without adding an edit; active native text
+selection stays intact. PNG waits for required fonts. Failed or unresponsive
+loads settle on available fallback metrics within ten seconds and report
+`load-font`; replacing a failed declaration permits retry. A later successful
+arrival refreshes the drawing. SVG stays synchronous and uses available metrics.
+
+## Use it without a framework
+
+```ts
+import { createCanvas } from '@usememos/canvas';
+
+const handle = createCanvas(document.getElementById('drawing')!, {
+  theme: { paper: '#ffffff', text: '#1e1e1e' },
+  tools: ['select', 'pen', 'eraser', 'rectangle', 'ellipse', 'arrow', 'line', 'text', 'hand'],
+  onChange: (scene) => console.log(scene.elements.length),
+});
+// Later:
+handle.destroy();
+```
+
+## The handle
+
+| Method | What it does |
+| --- | --- |
+| `getScene()`, `setScene(scene)` | Read the scene; open one (clears history, fits the content). |
+| `getCheckpoint()`, `restoreCheckpoint(value)` | Passively capture recoverable content and its accepted baseline; restore with fresh history while retaining dirty/clean state. |
+| `exportPng(options?)` | An opaque PNG of the content at 2x (at most 4096 px a side and 8,000,000 px by default; `maxArea` changes the area), with the scene embedded. Name it with `drawingFileName()`. |
+| `readScenePng(blob)` | (module function) The scene in a PNG, or `{ scene: null, reason }`. Never throws. |
+| `exportSvg(options?)` | The drawing as SVG: vector shapes, text as text, images embedded. |
+| `undo()`, `redo()`, `canUndo()`, `canRedo()` | History: one step per gesture, 100 steps. |
+| `setTool(tool)`, `getTool()` | `select`, `pen`, `eraser`, `rectangle`, `ellipse`, `diamond`, `line`, `arrow`, `text`, `hand`. |
+| `setStyle(style)`, `getStyle()` | Color, fill, width (1, 2, 4), font size (16, 20, 28), alignment and opacity for new elements; also applied to the selection as one undo step. Any CSS color; stored as `#rrggbb`. |
+| `getSelectionStyle()` | Shared visual styles of selected elements. A value means shared, `null` means mixed, and an omitted field means no selected element supports it. `getStyle()` returns defaults for new elements. |
+| `insertImage(blob, { at?, background? })` | Inserts a picture, downscaled to 1440 px. |
+| `commitText()` | Closes the text editor, keeping the text. |
+| `getSelection()`, `setSelection(ids)`, `deleteSelection()`, `duplicateSelection()` | Selection commands for a toolbar. |
+| `copySelection()`, `cutSelection()` | Write the selection and its images to the system clipboard; resolve to success or failure. Cut removes the content as one undo step after a successful write. Locked selections and read-only mode prevent cutting. |
+| `pasteSelection()` | Paste copied drawing elements at the view center, select them, and return their new IDs. Repeated pastes offset by 20 screen px. Resolves to `[]` when unavailable or unrelated clipboard content is present; read-only mode and tool sets without selection prevent pasting. |
+| `rotateSelection(radians)` | Rotate clockwise around the selection center, as one undo step. Locked or unknown elements make the whole command a no-op; read-only mode also prevents rotation. |
+| `alignSelection(alignment)` | Align two or more items: `left`, `center` (horizontal), `right`, `top`, `middle` (vertical), or `bottom`. Uses the selection bounds and keeps groups together, one undo step. |
+| `distributeSelection(direction)` | Equal gaps between three or more items: `horizontal` or `vertical`. Keeps the first and last fixed; requires enough room to fit the items. One undo step. |
+| `getSelectionLayoutState()` | Returns `itemCount`, `canAlign`, `canDistributeHorizontally` and `canDistributeVertically` for host controls. Groups count as one item; attached connectors follow their selected targets. Locked/unknown content and read-only mode make the commands unavailable. |
+| `groupSelection()`, `ungroupSelection()`, `reorderSelection(how)` | Groups and drawing order (`forward`, `backward`, `front`, `back`). |
+| `setLocked(ids \| null, locked)` | Locks or unlocks elements; a background picture starts locked. |
+| `setHandDrawn(on)` | The hand-drawn style for this drawing, stored in the scene. |
+| `zoomToFit()`, `zoomTo(zoom)`, `getViewport()` | View. Zoom is 0.25 to 4. |
+| `isEmpty()`, `isDirty()`, `markSaved()` | State for a save button. |
+| `setTheme(theme)`, `setReadOnly(bool)`, `setTools(tools)` | Change options after mount. `tools` is a list or the `simple` or `full` set. |
+| `focus()`, `destroy()` | Focus the surface; unmount and give focus back. |
+
+Large PNG exports use a temporary local `blob:` worker. When worker APIs are unavailable or Content Security Policy blocks the worker, export falls back automatically to native canvas encoding.
+
+`readOnly: true` or `setReadOnly(true)` switches to the hand tool. Editing
+commands and shortcuts do nothing, including style defaults, locking and undo
+or redo. `canUndo()` and `canRedo()` return false, while their history remains
+available when editing is re-enabled. Entering this mode finishes active text
+as one edit, cancels unfinished pointer edits and discards pending cut, paste
+and image insertions, even if editing is re-enabled before they finish.
+
+Pan, zoom, export and copy of a selection supplied with `setSelection(ids)` stay
+available. `setScene`, `setTheme`, `setTools` and `markSaved` remain host
+operations with their usual behavior; opening a scene still clears history.
+The host owns the mode indicator and disabled toolbar controls. Show a clear
+“View only” message. Re-enabling editing selects the pen when enabled, otherwise
+the first enabled tool.
+
+A selection containing any locked element cannot be moved, resized, restyled,
+deleted, duplicated, grouped, reordered, rotated or arranged. The whole command
+does nothing, including style defaults; it never edits just the unlocked part.
+An unlocked member of a partly locked group cannot bypass this rule through
+dragging, text editing or the eraser. Hosts can supply locked IDs through
+`setSelection()` to inspect styles or copy them. Disable selection edits and
+explain that unlocking is required.
+
+`setLocked(ids, false)` explicitly unlocks content. A lock change finishes active
+text and cancels unfinished pointer work, then adds a separate undo step; newly
+locked groups leave the selection. An unchanged lock request leaves active input
+alone. Copy, export, paste as new content, undo/redo and whole-drawing settings
+remain available. Bound connectors keep following their targets, including when
+the connector is locked. With no selection, `setStyle()` still sets new-element
+defaults.
+
+Text editing keeps the drawing's line breaks at every canvas zoom. Panning and
+zooming move the editor without changing its stored text or dimensions, native
+selection, saved state or history. Finishing a text edit adds one undo step
+when its content or style changed. Browser and physical keyboard checks are listed in the
+[IME checklist](docs/ime-checklist.md).
+
+Keyboard on the surface: V, P, E, R, O, D, A, L, T, H pick tools; Escape leaves the tool or the selection; Delete and Backspace remove; Ctrl or Cmd with Z, Shift+Z, Y, D, A, G (Shift+G ungroups), [ and ] (with Shift: back and front); arrows nudge (Shift for 10 px); Enter edits a selected text. Space-drag, the middle button, two fingers and the hand tool pan; Ctrl+wheel and pinch zoom.
+
+Ctrl/Cmd+C, X and V copy, cut and paste selected elements across canvases or
+browser tabs. Styles, rotation, groups, image bytes and connections within the
+selection are preserved. Connections to elements left behind detach. Pasting
+keeps the destination's paper and whole-drawing hand-drawn setting. Cut and
+paste each add one undo step; copying adds none. Text fields keep native copy,
+cut, paste and undo. Image paste on the drawing surface still inserts a picture.
+
+Call the async clipboard methods from a user action in a secure browser context
+(HTTPS or localhost). A clipboard denial leaves cut content intact. These
+methods report failure rather than throwing; hosts can offer the native keyboard
+shortcuts as a fallback. A delayed operation is discarded if the scene changes
+before clipboard access completes. Repeat-paste offsets reset after viewport or
+canvas-size changes, and wrap before their centers leave the view.
+
+Select an element or several elements and drag the round handle to rotate.
+Shift snaps the turn to 15° increments. Escape cancels the unfinished turn;
+undo restores a completed turn. Corner handles follow a single element's axes.
+Resizing several elements that include a rotation keeps their proportions.
+Hosts can use `rotateSelection(Math.PI / 12)` for a keyboard-accessible 15°
+clockwise action, and the negative value for counterclockwise.
+
+Select a single unlocked, ungrouped line or arrow to reveal diamond handles on
+its ends. Drag one to reshape it or attach it to a highlighted shape; the other
+end stays fixed and keeps its connection. Shift snaps the free end segment to
+45°, and Alt keeps it unattached. The round handle rotates the connector.
+Escape cancels an unfinished endpoint edit; a completed edit is one undo step.
+Groups keep their box controls; ungroup a connector to edit its ends.
+
+Alignment uses the combined bounds of selected items, including their rotation.
+Each outermost group moves as one item. Selected, ungrouped connectors attached
+to selected targets follow those targets and do not count separately. Spacing
+orders items from left to right or top to bottom and equalizes their edge gaps.
+When the fixed endpoints leave too little room, spacing on that axis is a no-op.
+Already arranged content adds no history at the scene's coordinate precision.
+Use `getSelectionLayoutState()` to explain or disable unavailable actions.
+
+## Recovery checkpoints
+
+`getCheckpoint()` captures completed pointer edits and current native text without blurring or ending composition. It excludes
+unfinished shape, move, resize, rotation, connector, and eraser previews. The value includes image bytes and the accepted baseline,
+so JSON storage or structured cloning preserves pending versus clean state. Treat returned scenes as immutable.
+
+Use `onCheckpoint(value)` for coalesced recovery changes, at most every 250 ms. Tool/selection changes and pan/zoom do not emit
+content changes. A new empty text placeholder is omitted; clearing an existing label checkpoints its effective deletion. The
+host owns storage, account identity, retry ordering, and local-save status. Checkpointing does not call `markSaved()`.
+
+`restoreCheckpoint(value)` validates the envelope and both scenes before replacing anything. It resets selection and history,
+fits the content, invalidates old asynchronous imports, and preserves the accepted baseline. Invalid/unsupported values throw
+without changing content or active input. Opening or restoring cancels pending checkpoint notifications for the old document;
+it does not itself emit a recovery change. Old native composition sessions are restored as ordinary text.
+
+The independent `memos-canvas-checkpoint` envelope is version 1. It is local recovery data; exported PNG scenes keep their existing
+version and fields. See [the contract](docs/recovery-checkpoints.md) and
+[the stored envelope](docs/format.md#recovery-checkpoint-envelope).
+
+## Develop
+
+```sh
+npm install
+npm run dev        # the test page: every action in one toolbar and a measurement panel
+npm run check      # dependency check, types, unit tests, build, size
+npm run test:e2e   # Playwright in Chromium
+npm run test:perf  # latency and frame-interval measurements
+npm run test:phone # the same gates on an emulated phone
+```
+
+To check Firefox and WebKit as well, install their Playwright browsers and Linux
+dependencies, then run the desktop suites:
+
+```sh
+npx playwright install --with-deps firefox webkit
+npx playwright test --project=firefox --project=webkit --workers=2
+```
+
+Installing Linux dependencies requires system package installation privileges.
+The phone and performance projects use Chromium and run separately. CDP-driven
+touch and IME checks are Chromium-only. `PW_CHROMIUM_PATH`, when set, overrides
+only the executable for Chromium projects.
+
+Run timing suites alone, after other checks finish. Native PNG fallback has a
+separate measurement project so its reference encoding does not precede the
+original phone gates:
+
+```sh
+npx playwright test --project=phone-fallback --workers=1
+```
+
+Current measurements and open timing gates are in
+[docs/architecture.md](docs/architecture.md#performance). Fallback measurements
+check exact pixels, scene data and size; they do not claim the 2-second default
+worker budget passes without workers.
+
+## Documents
+
+Current host behavior is described in
+[Memos drawing integration](https://github.com/usememos/memos/blob/main/web/src/components/MemoEditor/README.md#drawings).
+Canvas supplies the [recovery checkpoint contract](docs/recovery-checkpoints.md). The host owns annotation entry points, storage,
+recovery notices, and save status. Memos adoption remains follow-up work; the engine adds no drawing tools or PNG scene fields.
+
+| Document | What it holds |
+| --- | --- |
+| [docs/product-definition.md](docs/product-definition.md) | What the package is, who it serves, the decisions taken, the requirements by tier, budgets. |
+| [docs/plan.md](docs/plan.md) | The phases, their deliverables and the gate that ends each one. |
+| [docs/format.md](docs/format.md) | The scene format (version 1) and how it is stored in a PNG. |
+| [docs/architecture.md](docs/architecture.md) | How the engine works, the decisions behind it, measurements, risks. |
+| [docs/interaction-design.md](docs/interaction-design.md) | Rules for clear feedback, predictable actions, keyboard focus and recovery. |
+| [docs/recovery-checkpoints.md](docs/recovery-checkpoints.md) | Checkpoint capture/restore contract, pre-change capability assessment, validation, and remaining release checks. |
+| [docs/browser-validation.md](docs/browser-validation.md) | Browser test commands, coverage, results and remaining environment prerequisites. |
+| [docs/ime-checklist.md](docs/ime-checklist.md) | Manual checks for input methods and phone keyboards. |
+| [AGENTS.md](AGENTS.md) | How to work in this repository. |
+
+## License
+
+MIT.

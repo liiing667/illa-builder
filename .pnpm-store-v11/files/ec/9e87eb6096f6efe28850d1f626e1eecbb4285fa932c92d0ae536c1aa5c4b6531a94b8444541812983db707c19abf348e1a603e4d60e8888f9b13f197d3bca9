@@ -1,0 +1,26 @@
+import type { MarkdownSource } from './markdown/source.js';
+import type { EditorState } from './model.js';
+export type ChangeKind = 'typing' | 'other';
+/** A restored entry: the state, and the source to save it with. */
+export interface Restored {
+    state: EditorState;
+    source: MarkdownSource;
+}
+export declare class History {
+    private readonly source;
+    private undoStack;
+    private redoStack;
+    private lastKind;
+    private lastTime;
+    /** `source` reads the source current when an entry is recorded. */
+    constructor(source: () => MarkdownSource);
+    /** Call before applying a change, with the state the change starts from. */
+    record(before: EditorState, kind: ChangeKind, now?: number): void;
+    clear(): void;
+    /** Ends the current typing group, e.g. when the caret moves. */
+    breakGroup(): void;
+    undo(current: EditorState): Restored | null;
+    redo(current: EditorState): Restored | null;
+    /** Moves the newest entry of `from` back into the document, and the current state onto `to`. */
+    private step;
+}

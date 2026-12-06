@@ -1,0 +1,30 @@
+import { Field as BaseField } from '@base-ui/react/field';
+import type { Size } from '../../types.js';
+export interface RootProps extends BaseField.Root.Props {
+    /** The size of the control inside, passed on to it. */
+    size?: Exclude<Size, 'xs'>;
+    /**
+     * `vertical` (default) stacks the label over the control. `horizontal` puts
+     * the label and description first and the control at the end of the row,
+     * as in a settings row with a Switch or Select.
+     */
+    orientation?: 'vertical' | 'horizontal';
+}
+/** One control with its label, description and error, wired for screen readers. */
+export declare const Root: import("react").ForwardRefExoticComponent<Omit<RootProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;
+export interface LabelProps extends BaseField.Label.Props {
+}
+/** The label above a text control, or beside a Checkbox, Switch or Radio placed inside it. */
+export declare const Label: import("react").ForwardRefExoticComponent<Omit<LabelProps, "ref"> & import("react").RefAttributes<HTMLLabelElement>>;
+export interface ItemProps extends BaseField.Item.Props {
+}
+/** One option of a checkbox or radio group inside a Field: holds a Field.Label around the control. */
+export declare const Item: import("react").ForwardRefExoticComponent<Omit<ItemProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;
+export interface DescriptionProps extends BaseField.Description.Props {
+}
+/** One line of help under the control. Hidden while the field shows an error. */
+export declare const Description: import("react").ForwardRefExoticComponent<Omit<DescriptionProps, "ref"> & import("react").RefAttributes<HTMLParagraphElement>>;
+export interface ErrorProps extends BaseField.Error.Props {
+}
+/** What is wrong and how to fix it, after a CircleAlert icon. Shown when the field is invalid. */
+export declare const Error: import("react").ForwardRefExoticComponent<Omit<ErrorProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;

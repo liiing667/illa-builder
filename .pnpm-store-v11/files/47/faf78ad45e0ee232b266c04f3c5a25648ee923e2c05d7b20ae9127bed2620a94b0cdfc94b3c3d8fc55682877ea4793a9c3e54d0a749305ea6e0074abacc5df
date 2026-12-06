@@ -1,0 +1,4 @@
+/** Marks the lines of a Markdown document that belong to fenced code blocks, delimiters included. */
+export declare function fencedLines(lines: string[]): boolean[];
+/** Applies a text transform to a Markdown document without changing its fenced code blocks. */
+export declare function transformOutsideCodeFences(markdown: string, transform: (text: string) => string): string;

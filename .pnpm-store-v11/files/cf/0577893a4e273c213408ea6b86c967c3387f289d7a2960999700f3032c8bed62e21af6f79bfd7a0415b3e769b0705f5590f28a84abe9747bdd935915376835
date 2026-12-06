@@ -1,0 +1,30 @@
+import { ConnectionOpts, Ingress } from "./api.cjs";
+
+//#region src/ingress.d.ts
+
+/**
+ * Connect to the Restate ingress.
+ *
+ * With a `url`, exactly that. Without one, the ingress is taken from
+ * `RESTATE_INGRESS_KEY`, the ingress key from the Cloud UI (Development →
+ * Configure Client).
+ *
+ * @example
+ * ```ts
+ * const rs = connect({ url: "http://localhost:8080" }); // a local Restate
+ * const cloud = connect();                              // uses RESTATE_INGRESS_KEY
+ * ```
+ *
+ * @param opts connection options
+ * @returns a connection to the Restate ingress
+ */
+declare function connect(opts?: ConnectionOpts): Ingress;
+declare class HttpCallError extends Error {
+  readonly status: number;
+  readonly responseText: string;
+  readonly message: string;
+  constructor(status: number, responseText: string, message: string);
+}
+//#endregion
+export { HttpCallError, connect };
+//# sourceMappingURL=ingress.d.cts.map

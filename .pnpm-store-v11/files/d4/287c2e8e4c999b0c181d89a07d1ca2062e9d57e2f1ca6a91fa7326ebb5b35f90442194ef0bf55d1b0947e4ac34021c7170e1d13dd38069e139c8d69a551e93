@@ -1,0 +1,65 @@
+/// <reference types="node" />
+/// <reference types="node" />
+/// <reference types="node" />
+import type fs from 'node:fs';
+import url from 'node:url';
+import type { NonEmptyArray, Release, ShellCheckArchitecture, ShellCheckArchive, ShellCheckPlatform } from "../types/index.js";
+import { LoggerLevel } from "../logger/LoggerLevel.js";
+/**
+ * Configuration.
+ */
+export type Config = {
+    /**
+     * Binary path.
+     */
+    bin: string;
+    /**
+     * Access permissions.
+     */
+    mode: fs.Mode;
+    /**
+     * Download URL.
+     */
+    downloadURL: url.URL;
+    /**
+     * GitHub API URL.
+     */
+    apiURL: url.URL;
+    /**
+     * Release.
+     */
+    release: Release;
+    /**
+     * Supported ShellCheck binaries.
+     */
+    binaries: Partial<Record<NodeJS.Platform, {
+        /**
+         * ShellCheck platform.
+         */
+        platform: ShellCheckPlatform | '';
+        /**
+         * ShellCheck archive.
+         */
+        archive: ShellCheckArchive;
+        /**
+         * ShellCheck architectures.
+         */
+        architectures: NonEmptyArray<[
+            NodeJS.Architecture,
+            ShellCheckArchitecture | ''
+        ]>;
+    }>>;
+    /**
+     * Logger.
+     */
+    logger: {
+        /**
+         * Logger level.
+         */
+        level: LoggerLevel;
+    };
+};
+/**
+ * Configuration.
+ */
+export declare const config: Config;

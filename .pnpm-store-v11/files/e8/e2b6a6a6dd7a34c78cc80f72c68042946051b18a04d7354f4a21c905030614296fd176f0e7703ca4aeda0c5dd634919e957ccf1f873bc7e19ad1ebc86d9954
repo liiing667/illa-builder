@@ -1,0 +1,175 @@
+import Constants from "expo-constants";
+import { createURL } from "expo-linking";
+import { SHAREINTENT_DEFAULTVALUE } from "./useShareIntent";
+export const getScheme = (options) => {
+    if (options?.scheme !== undefined) {
+        options?.debug &&
+            console.debug("expoShareIntent[scheme] from option:", options.scheme);
+        return options.scheme;
+    }
+    if (Constants.expoConfig?.scheme) {
+        let updatedScheme = Constants.expoConfig?.scheme;
+        if (Array.isArray(Constants.expoConfig?.scheme)) {
+            updatedScheme = updatedScheme[0];
+            options?.debug &&
+                console.debug(`expoShareIntent[scheme] from expoConfig: multiple scheme detected (${Constants.expoConfig?.scheme.join(",")}), using:${updatedScheme}`);
+        }
+        else {
+            options?.debug &&
+                console.debug("expoShareIntent[scheme] from expoConfig:", updatedScheme);
+        }
+        return updatedScheme;
+    }
+    const deepLinkUrl = createURL("dataUrl=");
+    const extracted = deepLinkUrl.match(/^([^:]+)/gi)?.[0] || null;
+    options?.debug &&
+        console.debug("expoShareIntent[scheme] from linking url:", deepLinkUrl, extracted);
+    return extracted;
+};
+export const getShareExtensionKey = (options) => {
+    const scheme = getScheme(options);
+    return `${scheme}ShareKey`;
+};
+// const IOS_SHARE_TYPE_MAPPING = {
+//   0: "media",
+//   1: "text",
+//   2: "weburl",
+//   3: "file",
+// };
+export function parseJson(value, defaultValue = null) {
+    try {
+        return JSON.parse(value);
+    }
+    catch (e) {
+        console.debug(e);
+        return defaultValue;
+    }
+}
+// Extract the first http(s) URL from shared text. The upstream regex stopped at
+// characters that are valid in URLs (e.g. parentheses), truncating links like
+// https://en.wikipedia.org/wiki/Bug_(engineering) (karakeep#2219).
+const TRAILING_PUNCTUATION = new Set(".,;:!?'*’‘…");
+const CLOSER_TO_OPENER = { ")": "(", "]": "[" };
+const isValidWebUrl = (url) => /^https?:\/\/[^/?#]+/i.test(url);
+export const extractWebUrl = (text) => {
+    // These end a URL:
+    // - characters that must be percent-encoded in a URI ({ } | \ ^ `)
+    // - typographic quotes
+    // - CJK characters (ideographs, kana, hangul, CJK and full-width
+    //   punctuation): CJK prose has no spaces, so it often runs straight into
+    //   the link. Shared links carry these percent-encoded anyway.
+    // - characters outside the BMP (surrogate pairs): astral CJK ideographs
+    //   and emoji, for the same reason.
+    const match = text.match(/https?:\/\/[^\s<>"{}|\\^`“”«»\u1100-\u11FF\u2E80-\u9FFF\uA960-\uA97F\uAC00-\uD7FF\uD800-\uDFFF\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFFEF]+/i);
+    if (!match)
+        return null;
+    const token = match[0];
+    // "](" can't occur in a URL (an unencoded "]" is only valid in an IPv6
+    // host), but it's how a Markdown link labelled with a URL continues:
+    // [https://a](https://b).
+    const markdownLink = token.indexOf("](");
+    const url = markdownLink === -1 ? token : token.slice(0, markdownLink);
+    // A URL alone on its line (e.g. the whole share, or "Title\nURL") is taken
+    // verbatim: there's no sentence on that line whose punctuation could have
+    // leaked into it.
+    const lineStart = text.lastIndexOf("\n", match.index) + 1;
+    const lineEnd = text.indexOf("\n", match.index + token.length);
+    const line = text.slice(lineStart, lineEnd === -1 ? text.length : lineEnd);
+    if (line.trim() === url)
+        return isValidWebUrl(url) ? url : null;
+    // Otherwise drop trailing punctuation that belongs to the surrounding
+    // sentence, and closing brackets that have no matching opener inside the
+    // URL. Bracket counts are computed once so this stays linear.
+    const counts = {};
+    for (const char of url)
+        counts[char] = (counts[char] ?? 0) + 1;
+    let end = url.length;
+    while (end > 0) {
+        const last = url[end - 1];
+        const opener = CLOSER_TO_OPENER[last];
+        if (TRAILING_PUNCTUATION.has(last)) {
+            end--;
+        }
+        else if (opener && (counts[opener] ?? 0) < counts[last]) {
+            counts[last]--;
+            end--;
+        }
+        else {
+            break;
+        }
+    }
+    const trimmed = url.slice(0, end);
+    return isValidWebUrl(trimmed) ? trimmed : null;
+};
+export const parseShareIntent = (value, options) => {
+    let result = SHAREINTENT_DEFAULTVALUE;
+    if (!value)
+        return result;
+    let shareIntent;
+    // ios native module send a raw string of the json, try to parse it
+    if (typeof value === "string") {
+        shareIntent = parseJson(value); // iOS
+    }
+    else {
+        shareIntent = value; // Android
+    }
+    if (shareIntent?.text) {
+        // Try to find the webURL in the SharedIntent text
+        const webUrl = extractWebUrl(shareIntent.text);
+        result = {
+            ...SHAREINTENT_DEFAULTVALUE,
+            type: webUrl ? "weburl" : "text",
+            text: shareIntent.text,
+            webUrl,
+            meta: {
+                title: shareIntent.meta?.title ?? undefined,
+            },
+        };
+    }
+    else if (shareIntent?.weburls?.length) {
+        const weburl = shareIntent.weburls[0];
+        result = {
+            ...SHAREINTENT_DEFAULTVALUE,
+            type: "weburl",
+            text: weburl.url, // retrocompatibility
+            webUrl: weburl.url,
+            meta: parseJson(weburl.meta, {}),
+        };
+    }
+    else {
+        // Ensure we got a valid file. some array value are emply
+        const files = shareIntent?.files?.filter((file) => file.path || file.contentUri) ||
+            [];
+        const isMedia = files.every((file) => file.mimeType.startsWith("image/") ||
+            file.mimeType.startsWith("video/"));
+        result = {
+            ...SHAREINTENT_DEFAULTVALUE,
+            files: shareIntent?.files
+                ? shareIntent.files.reduce((acc, file) => {
+                    if (!file.path && !file.contentUri)
+                        return acc;
+                    return [
+                        ...acc,
+                        {
+                            path: file.path ||
+                                (file.filePath ? `file://${file.filePath}` : null) ||
+                                file.contentUri ||
+                                null,
+                            mimeType: file.mimeType || null,
+                            fileName: file.fileName || null,
+                            width: file.width ? Number(file.width) : null,
+                            height: file.height ? Number(file.height) : null,
+                            size: file.fileSize ? Number(file.fileSize) : null,
+                            duration: file.duration ? Number(file.duration) : null,
+                        },
+                    ];
+                }, [])
+                : null,
+            type: isMedia ? "media" : "file",
+        };
+    }
+    options.debug &&
+        console.debug("useShareIntent[parsed] ", JSON.stringify(result, null, 2));
+    return result;
+};
+//# sourceMappingURL=utils.js.map

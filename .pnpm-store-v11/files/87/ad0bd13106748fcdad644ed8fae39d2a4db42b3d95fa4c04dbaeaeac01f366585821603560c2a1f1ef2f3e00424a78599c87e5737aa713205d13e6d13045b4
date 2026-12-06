@@ -1,0 +1,11 @@
+
+//#region package.json
+var version = "1.18.4";
+
+//#endregion
+Object.defineProperty(exports, 'version', {
+  enumerable: true,
+  get: function () {
+    return version;
+  }
+});
