@@ -1,7 +1,10 @@
 import { fetchBatchCreateAction } from "@illa-public/create-app"
 import { builderRequest } from "@illa-public/illa-net"
 import { AppInfoShape, ComponentTreeNode } from "@illa-public/public-types"
-import { DeployResp } from "@/page/App/Module/PageNavBar/resp"
+import {
+  DeployCheckpointRequest,
+  DeployResp,
+} from "@/page/App/Module/PageNavBar/resp"
 import { CurrentAppResp } from "@/page/App/resp/currentAppResp"
 import { getActionList } from "@/redux/currentApp/action/actionSelector"
 import { getComponentMap } from "@/redux/currentApp/components/componentsSelector"
@@ -65,13 +68,25 @@ export const fetchPrivateAppInitData = async (
   )
 }
 
-export const fetchDeployApp = (appID: string, isPublic?: boolean) => {
+export const fetchDeployApp = (
+  appID: string,
+  isPublic?: boolean,
+  checkpoint?: DeployCheckpointRequest,
+) => {
   return builderRequest<DeployResp>(
     {
       url: `/apps/${appID}/deploy`,
       method: "POST",
       data: {
         public: isPublic,
+        ...(checkpoint
+          ? {
+              checkpointId: checkpoint.checkpointId,
+              snapshotFingerprint: checkpoint.snapshotFingerprint,
+              checkpointFrozenAt: checkpoint.frozenAt,
+              targetPublicVersion: checkpoint.targetPublicVersion,
+            }
+          : {}),
       },
     },
     {

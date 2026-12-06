@@ -31,9 +31,11 @@ import { AppName } from "@/page/App/Module/PageNavBar/AppName"
 import { AppSizeButtonGroup } from "@/page/App/Module/PageNavBar/AppSizeButtonGroup"
 import { CollaboratorsList } from "@/page/App/Module/PageNavBar/CollaboratorsList"
 import { DeployButtonGroup } from "@/page/App/Module/PageNavBar/DeloyButtonGroup"
+import { PublishCheckpointModalContent } from "@/page/App/Module/PageNavBar/PublishCheckpointModal/PublishCheckpointModalContent"
 import { ShareAppButton } from "@/page/App/Module/PageNavBar/ShareAppButton"
 import { WindowIcons } from "@/page/App/Module/PageNavBar/WindowIcons"
 import { PageNavBarProps } from "@/page/App/Module/PageNavBar/interface"
+import type { DeployResp } from "@/page/App/Module/PageNavBar/resp"
 import {
   getIsILLAEditMode,
   getIsILLAGuideMode,
@@ -44,7 +46,11 @@ import { configActions } from "@/redux/config/configSlice"
 import { getHasMissingResourceAction } from "@/redux/currentApp/action/actionSelector"
 import { getAppInfo } from "@/redux/currentApp/appInfo/appInfoSelector"
 import { appInfoActions } from "@/redux/currentApp/appInfo/appInfoSlice"
+import { getActionList } from "@/redux/currentApp/action/actionSelector"
+import { getComponentMap } from "@/redux/currentApp/components/componentsSelector"
 import { fetchDeployApp, forkCurrentApp } from "@/services/apps"
+import { prepareEditorPublishCheckpoint } from "@/utils/publishCheckpoint/publishCheckpointClient"
+import type { PublishCheckpoint } from "@/utils/publishCheckpoint"
 import { trackInEditor } from "@/utils/mixpanelHelper"
 import MissingResourceModal from "../../components/MissingRosourceModal"
 import {
@@ -84,6 +90,9 @@ export const PageNavBar: FC<PageNavBarProps> = (props) => {
 
   const [deployLoading, setDeployLoading] = useState<boolean>(false)
   const [shownMissingResource, setShownMissingResource] = useState(false)
+  const [deployReceipt, setDeployReceipt] = useState<DeployResp | null>(null)
+  const actionList = useSelector(getActionList)
+  const componentMap = useSelector(getComponentMap)
 
   const canUseBillingFeature = canUseUpgradeFeature(
     teamInfo.myRole,
@@ -98,10 +107,32 @@ export const PageNavBar: FC<PageNavBarProps> = (props) => {
       isPublic: boolean,
       onSuccess?: () => void,
       onFailed?: (error: unknown) => void,
+      checkpoint?: PublishCheckpoint,
     ) => {
       setDeployLoading(true)
       try {
-        await fetchDeployApp(appId, isPublic)
+        const receipt = await fetchDeployApp(
+          appId,
+          isPublic,
+          checkpoint
+            ? {
+                checkpointId: checkpoint.checkpointId,
+                snapshotFingerprint: checkpoint.snapshotFingerprint,
+                frozenAt: checkpoint.frozenAt,
+                targetPublicVersion: checkpoint.targetPublicVersion,
+              }
+            : undefined,
+        )
+        setDeployReceipt(receipt.data)
+        const publishedVersion =
+          receipt.data.releaseVersion ?? receipt.data.version
+        message.success({
+          content: checkpoint
+            ? `发布成功：公开版本 v${publishedVersion}，检查点 ${checkpoint.checkpointId}${
+                receipt.data.cacheInvalidated ? "，公开缓存已失效" : ""
+              }`
+            : `发布成功：公开版本 v${publishedVersion}`,
+        })
         dispatch(appInfoActions.updateAppDeployedReducer(true))
         dispatch(appInfoActions.updateAppPublicReducer(isPublic))
         window.open(
@@ -133,7 +164,75 @@ export const PageNavBar: FC<PageNavBarProps> = (props) => {
     [deployApp],
   )
 
-  const handleClickDeploy = async () => {
+  const openPublishCheckpointConfirmation = useCallback(
+    (
+      isPublic: boolean,
+      callbacks?: {
+        onSuccess?: () => void
+        onFailed?: (error: unknown) => void
+      },
+    ) => {
+      if (!isOnline) {
+        message.error({
+          content: t("not_online_tips"),
+        })
+        return
+      }
+
+      const basePublicVersion =
+        deployReceipt?.releaseVersion ?? deployReceipt?.version ?? 0
+      const checkpoint = prepareEditorPublishCheckpoint({
+        appId: appInfo.appId,
+        appName: appInfo.appName,
+        updatedAt: appInfo.updatedAt,
+        actions: actionList,
+        componentMap,
+        basePublicVersion,
+      })
+
+      modal.show({
+        children: (
+          <PublishCheckpointModalContent
+            appName={appInfo.appName}
+            isPublic={isPublic}
+            checkpoint={checkpoint}
+          />
+        ),
+        okText: "确认冻结快照并发布",
+        cancelText: "取消",
+        maskClosable: false,
+        okButtonProps: {
+          colorScheme: "techPurple",
+        },
+        w: "560px",
+        minW: "320px",
+        onOk: async () => {
+          await deployApp(
+            appInfo.appId,
+            isPublic,
+            callbacks?.onSuccess,
+            callbacks?.onFailed,
+            checkpoint,
+          )
+        },
+      })
+    },
+    [
+      actionList,
+      appInfo.appId,
+      appInfo.appName,
+      appInfo.updatedAt,
+      componentMap,
+      deployApp,
+      deployReceipt,
+      isOnline,
+      message,
+      modal,
+      t,
+    ],
+  )
+
+  const handleClickDeploy = useCallback(async () => {
     if (isGuideMode) {
       await forkGuideAppAndDeploy(appInfo.appName)
     } else {
@@ -176,7 +275,7 @@ export const PageNavBar: FC<PageNavBarProps> = (props) => {
             trackInEditor(ILLA_MIXPANEL_EVENT_TYPE.CLICK, {
               element: "missing_resource_confirm_modal_deploy",
             })
-            await deployApp(appInfo.appId, appInfo.config.public)
+            openPublishCheckpointConfirmation(appInfo.config.public)
           },
           onCancel() {
             trackInEditor(ILLA_MIXPANEL_EVENT_TYPE.CLICK, {
@@ -187,9 +286,19 @@ export const PageNavBar: FC<PageNavBarProps> = (props) => {
         })
         return
       }
-      await deployApp(appInfo.appId, appInfo.config.public)
+      openPublishCheckpointConfirmation(appInfo.config.public)
     }
-  }
+  }, [
+    appInfo.appId,
+    appInfo.appName,
+    appInfo.config.public,
+    forkGuideAppAndDeploy,
+    hasMissingResources,
+    isGuideMode,
+    modal,
+    openPublishCheckpointConfirmation,
+    trackInEditor,
+  ])
 
   const handleClickDeployMenu = useCallback(
     async (key: string | number) => {
@@ -206,10 +315,8 @@ export const PageNavBar: FC<PageNavBarProps> = (props) => {
           parameter4: appInfo.config.public ? "on" : "off",
           parameter5: appInfo.appId,
         })
-        await deployApp(
-          appInfo.appId,
-          key === "public",
-          () => {
+        openPublishCheckpointConfirmation(key === "public", {
+          onSuccess: () => {
             trackInEditor(ILLA_MIXPANEL_EVENT_TYPE.REQUEST, {
               element: "invite_modal_public_switch",
               parameter1: "deploy",
@@ -218,7 +325,7 @@ export const PageNavBar: FC<PageNavBarProps> = (props) => {
               parameter5: appInfo.appId,
             })
           },
-          (error) => {
+          onFailed: (error) => {
             trackInEditor(ILLA_MIXPANEL_EVENT_TYPE.REQUEST, {
               element: "invite_modal_public_switch",
               parameter1: "deploy",
@@ -230,14 +337,14 @@ export const PageNavBar: FC<PageNavBarProps> = (props) => {
               parameter5: appInfo.appId,
             })
           },
-        )
+        })
       }
     },
     [
       appInfo.appId,
       appInfo.config.public,
       canUseBillingFeature,
-      deployApp,
+      openPublishCheckpointConfirmation,
       upgradeModal,
     ],
   )

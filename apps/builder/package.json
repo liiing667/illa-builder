@@ -11,6 +11,8 @@
     "build-cloud": "NODE_OPTIONS=--max-old-space-size=12288  vite build --mode cloud",
     "build-self": "NODE_OPTIONS=--max-old-space-size=12288  vite build --mode self",
     "preview": "vite preview",
+    "test:publish-checkpoint": "node --no-warnings --loader ../../scripts/ts-extension-hooks.mjs src/utils/publishCheckpoint/__tests__/publishCheckpoint.test.mjs",
+    "flow:publish-checkpoint": "node --no-warnings --loader ../../scripts/ts-extension-hooks.mjs ../../scripts/run-app-publish-checkpoint-flow.ts",
     "ts-check": "tsc --noEmit",
     "gen:protobuf": "pnpm protoc --ts_out ./src/api/ws/ --proto_path protos protos/ILLA_PROTO.proto"
   },
