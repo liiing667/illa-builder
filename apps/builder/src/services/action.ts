@@ -80,6 +80,34 @@ export const fetchCreateAction = (
   )
 }
 
+export const fetchCreateActionForApp = (
+  appID: string,
+  data: Omit<ActionItem<ActionContent>, "actionID">,
+) => {
+  return builderRequest<ActionItem<ActionContent>>(
+    {
+      url: `/apps/${appID}/actions`,
+      method: "POST",
+      data,
+    },
+    {
+      teamID: getCurrentTeamID(),
+    },
+  )
+}
+
+export const fetchDeleteActionForApp = (appID: string, actionID: string) => {
+  return builderRequest<{ actionID: string }>(
+    {
+      url: `/apps/${appID}/actions/${actionID}`,
+      method: "DELETE",
+    },
+    {
+      teamID: getCurrentTeamID(),
+    },
+  )
+}
+
 interface IDeleteActionResponse {
   actionID: string
 }

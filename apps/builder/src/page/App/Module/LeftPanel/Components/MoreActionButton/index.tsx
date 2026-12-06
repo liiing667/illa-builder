@@ -26,14 +26,18 @@ import {
 import { appInfoActions } from "@/redux/currentApp/appInfo/appInfoSlice"
 import { updateWaterMarkConfig } from "@/services/apps"
 import { takeSnapShot } from "@/services/history"
+import type { AppInstantiationStep } from "@/utils/appDuplication/types"
 import { trackInEditor } from "@/utils/mixpanelHelper"
 import { isMAC } from "@/utils/userAgent"
 import { keyTextStyle, spaceBetweenStyle, upgradeStyle } from "./style"
-import { duplicateApp } from "./utils"
+import { duplicateApp, generateDuplicateAppName } from "./utils"
 
 const MoreActionButton: FC = () => {
   const { teamIdentifier, appId } = useParams()
   const [duplicateLoading, setDuplicateLoading] = useState(false)
+  const [duplicateSteps, setDuplicateSteps] = useState<AppInstantiationStep[]>(
+    [],
+  )
 
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -69,9 +73,24 @@ const MoreActionButton: FC = () => {
     })
     if (duplicateLoading) return
     setDuplicateLoading(true)
+    setDuplicateSteps([])
     try {
-      const response = await duplicateApp(appInfo.appId, appInfo.appName)
-      navigate(`/${teamIdentifier}/app/${response.data.appId}`)
+      const result = await duplicateApp(appInfo.appName, setDuplicateSteps)
+      const failedSteps = result.report.steps.filter(
+        (step) => step.status === "failed",
+      )
+      if (failedSteps.length > 0) {
+        throw new Error("App instantiation finished with failed rollback steps")
+      }
+      message.success({
+        content: `${generateDuplicateAppName(appInfo.appName)} copied: ${
+          result.report.steps.filter((step) => step.kind === "create_action")
+            .length
+        } action(s), ${
+          result.report.copiedResourceIDs.length
+        } resource(s), all bound to the new app identity`,
+      })
+      navigate(`/${teamIdentifier}/app/${result.appId}`)
     } catch (error) {
       if (isILLAAPiError(error)) {
         message.error({ content: t("dashboard.app.duplicate_fail") })
@@ -80,6 +99,7 @@ const MoreActionButton: FC = () => {
       }
     } finally {
       setDuplicateLoading(false)
+      setDuplicateSteps([])
     }
   }
 
@@ -126,7 +146,14 @@ const MoreActionButton: FC = () => {
           <DropListItem
             key="duplicate"
             value="duplicate"
-            title={t("duplicate")}
+            title={
+              duplicateLoading && duplicateSteps.length > 0
+                ? `${t("duplicate")} (${
+                    duplicateSteps.filter((step) => step.status === "succeeded")
+                      .length
+                  }/${duplicateSteps.length})`
+                : t("duplicate")
+            }
             onClick={handleDuplicateApp}
           />
           {isCloudVersion && (

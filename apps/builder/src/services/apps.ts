@@ -209,6 +209,14 @@ export const forkCurrentApp = async (appName: string) => {
   return appId
 }
 
+/**
+ * @deprecated The server-side duplication shares team resources between
+ * the source and the copy, so renaming/deleting a resource on either side
+ * breaks the other. Use `instantiateCurrentApp` from
+ * `@/utils/appDuplication/instantiateApp`, which copies resources under the
+ * new app identity, rewrites every action reference and rolls back on
+ * failure as one trackable instantiation.
+ */
 export const fetchCopyApp = (appID: string, name: string) => {
   return builderRequest<AppInfoShape>(
     {
