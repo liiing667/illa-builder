@@ -1,0 +1,24 @@
+{
+  "editor": {
+    "action": {
+      "action_list": {
+        "dependency_modal": {
+          "title": "删除“{{displayName}}”并处理其引用",
+          "tip": "“{{displayName}}”仍被 {{pageCount}} 个页面中的 {{consumerCount}} 个消费者引用。删除前请为每个引用选择处理方式，所有消费者同步处理完成后才会删除该操作。",
+          "page_summary": "被引用的页面（含复制页）：{{pageNames}}",
+          "confirm_delete": "处理后删除",
+          "consumer_widget": "组件",
+          "consumer_action": "操作事件",
+          "belong_page": "所属页面：{{pageName}}",
+          "event_reference": "事件引用：{{propPath}}",
+          "dynamic_reference": "表达式引用：{{propPath}}",
+          "strategy_unlink": "解除引用",
+          "strategy_replace": "替换为",
+          "select_replacement": "选择替换操作",
+          "no_replacement_tip": "当前不存在其他同类型操作，无法使用“替换为”。请将这些消费者改为“解除引用”，或取消本次删除。",
+          "dangling_tip": "仍有组件或事件引用了已删除的操作，请打开缺失资源面板核对处理。"
+        }
+      }
+    }
+  }
+}

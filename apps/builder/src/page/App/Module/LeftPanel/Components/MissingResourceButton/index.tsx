@@ -5,17 +5,23 @@ import { useSelector } from "react-redux"
 import { QuestionCircleIcon, Trigger, getColor } from "@illa-design/react"
 import MissingResourceModal from "@/page/App/components/MissingRosourceModal"
 import { getHasMissingResourceAction } from "@/redux/currentApp/action/actionSelector"
+import { getHasDanglingActionReference } from "@/utils/actionDependency"
 
 const MissingResourceButton: FC = () => {
   const hasMissingResources = useSelector(getHasMissingResourceAction)
+  const hasDanglingActionReferences = useSelector(
+    getHasDanglingActionReference,
+  )
+  const shouldShowTip =
+    hasMissingResources || hasDanglingActionReferences
 
   const [shownMissingResource, setShownMissingResource] =
-    useState(hasMissingResources)
+    useState(shouldShowTip)
   const [shownTooltip, setShownTooltip] = useState(false)
 
   useEffect(() => {
-    setShownMissingResource(hasMissingResources)
-  }, [hasMissingResources])
+    setShownMissingResource(shouldShowTip)
+  }, [shouldShowTip])
 
   const handleClickMissingResourceIcon = () => {
     setShownMissingResource(true)
@@ -34,10 +40,16 @@ const MissingResourceButton: FC = () => {
   }
 
   return (
-    hasMissingResources && (
+    shouldShowTip && (
       <>
         <Trigger
-          content={t("flow.editor.flow.tooltips.missing_resources")}
+          content={
+            hasDanglingActionReferences
+              ? t(
+                  "editor.action.action_list.dependency_modal.dangling_tip",
+                )
+              : t("flow.editor.flow.tooltips.missing_resources")
+          }
           position="right"
           popupVisible={shownTooltip}
           onVisibleChange={setShownTooltip}

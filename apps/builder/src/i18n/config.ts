@@ -1,6 +1,7 @@
 import i18n from "i18next"
 import LanguageDetector from "i18next-browser-languagedetector"
 import { initReactI18next } from "react-i18next"
+import { merge } from "lodash-es"
 import csCZ from "./locale/cs-CZ.json"
 import daDK from "./locale/da-DK.json"
 import deDE from "./locale/de-DE.json"
@@ -21,6 +22,8 @@ import ruRU from "./locale/ru-RU.json"
 import svSE from "./locale/sv-SE.json"
 import ukUA from "./locale/uk-UA.json"
 import zhCN from "./locale/zh-CN.json"
+import localEnUS from "./localOverride/en-US.json"
+import localZhCN from "./localOverride/zh-CN.json"
 
 export const resources = {
   "en-US": {
@@ -86,6 +89,11 @@ export const resources = {
 } as const
 
 export const languageKeys = Object.keys(resources)
+
+// local overrides ship keys added in the builder that may not exist in the
+// locale submodule snapshot yet; deep merge keeps all existing translations
+merge(resources["en-US"].translation, localEnUS)
+merge(resources["zh-CN"].translation, localZhCN)
 
 export const formatLanguage = (code: string) => {
   if (code) {

@@ -1,0 +1,24 @@
+{
+  "editor": {
+    "action": {
+      "action_list": {
+        "dependency_modal": {
+          "title": "Delete \"{{displayName}}\" and resolve its references",
+          "tip": "\"{{displayName}}\" is still referenced by {{consumerCount}} consumer(s) across {{pageCount}} page(s). Choose how each reference should be handled before deleting. The action will be removed only after every consumer is synchronized.",
+          "page_summary": "Referenced pages (including copied pages): {{pageNames}}",
+          "confirm_delete": "Delete after resolving",
+          "consumer_widget": "Widget",
+          "consumer_action": "Action event",
+          "belong_page": "Page: {{pageName}}",
+          "event_reference": "Event reference: {{propPath}}",
+          "dynamic_reference": "Expression reference: {{propPath}}",
+          "strategy_unlink": "Unlink",
+          "strategy_replace": "Replace",
+          "select_replacement": "Select replacement action",
+          "no_replacement_tip": "No other action of the same type exists, so \"Replace\" is unavailable. Choose \"Unlink\" for those consumers or cancel the deletion.",
+          "dangling_tip": "Some components or events still reference deleted actions. Open the missing resource panel to review them."
+        }
+      }
+    }
+  }
+}

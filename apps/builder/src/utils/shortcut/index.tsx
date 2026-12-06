@@ -93,7 +93,7 @@ export const Shortcut: FC<{ children: ReactNode }> = ({ children }) => {
           setAlreadyShowDeleteDialog(false)
           modal.update(id, { visible: false })
         },
-        onOk: () => {
+        onOk: async () => {
           switch (type) {
             case "page": {
               trackInEditor(ILLA_MIXPANEL_EVENT_TYPE.CLICK, {
@@ -122,8 +122,8 @@ export const Shortcut: FC<{ children: ReactNode }> = ({ children }) => {
               break
             }
             case "action": {
-              setAlreadyShowDeleteDialog(false)
               modal.update(id, { okLoading: true })
+              let abortedByDependency = false
               for (let i = 0; i < displayName.length; i++) {
                 const action = getActionItemByDisplayName(
                   store.getState(),
@@ -133,8 +133,13 @@ export const Shortcut: FC<{ children: ReactNode }> = ({ children }) => {
                   store.getState(),
                 )
                 if (action) {
-                  // fail to await @chenlongbo
-                  onDeleteActionItem(action)
+                  // await so the cross-page dependency adjudication can
+                  // abort the whole deletion when the user cancels
+                  const deleted = await onDeleteActionItem(action)
+                  if (deleted === false) {
+                    abortedByDependency = true
+                    break
+                  }
                 }
                 if (globalDataNames.includes(displayName[i])) {
                   dispatch(
@@ -149,7 +154,13 @@ export const Shortcut: FC<{ children: ReactNode }> = ({ children }) => {
                 element: "action_delete_modal_delete",
               })
               modal.update(id, { okLoading: false })
-              modal.update(id, { visible: false })
+              if (abortedByDependency) {
+                // keep the confirm dialog open and allow another attempt
+                modal.update(id, { visible: true })
+              } else {
+                setAlreadyShowDeleteDialog(false)
+                modal.update(id, { visible: false })
+              }
               return
             }
             case "subpage": {

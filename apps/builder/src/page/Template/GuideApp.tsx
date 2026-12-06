@@ -16,6 +16,7 @@ import ComponentsManager from "@/page/App/Module/ComponentManager"
 import { DataWorkspace } from "@/page/App/Module/DataWorkspace"
 import { PageNavBar } from "@/page/App/Module/PageNavBar"
 import { AppLoading } from "@/page/App/components/AppLoading"
+import { ActionDependencyAdjudicationModalController } from "@/page/App/components/ActionDependencyAdjudication/ModalController"
 import { Debugger } from "@/page/App/components/Debugger"
 import {
   bottomPanelStyle,
@@ -111,6 +112,7 @@ const GuideApp: FC = () => {
           </MediaSourceLoadProvider>
         </Shortcut>
       )}
+      <ActionDependencyAdjudicationModalController />
     </div>
   )
 }

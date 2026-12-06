@@ -26,6 +26,7 @@ import { useInitBuilderApp } from "@/hooks/useInitApp"
 import { ActionEditor } from "@/page/App/Module/ActionEditor"
 import { CanvasPanel } from "@/page/App/Module/CanvasPanel"
 import { ComponentsManager } from "@/page/App/Module/ComponentManager"
+import { ActionDependencyAdjudicationModalController } from "@/page/App/components/ActionDependencyAdjudication/ModalController"
 import { AppLoading } from "@/page/App/components/AppLoading"
 import { Debugger } from "@/page/App/components/Debugger"
 import { setupConfigListeners } from "@/redux/config/configListener"
@@ -238,6 +239,7 @@ export const Editor: FC = () => {
             </MediaSourceLoadProvider>
           </Shortcut>
         )}
+        <ActionDependencyAdjudicationModalController />
       </div>
     </>
   )
