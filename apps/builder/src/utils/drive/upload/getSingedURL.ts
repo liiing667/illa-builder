@@ -21,10 +21,32 @@ import {
   fetchUploadFilesStatusAnonymous,
   fetchUploadFilesToAnonymous,
 } from "@/services/drive"
+import {
+  getConfirmedOffsetFromRange,
+  getUploadResumeRange,
+} from "@/utils/drive/upload/uploadBatchRecovery"
 
 export enum GET_SINGED_URL_ERROR_CODE {
   NOT_HAS_ROOT_FOLDER = "NOT_HAS_ROOT_FOLDER",
   UPLOAD_FAILED = "UPLOAD_FAILED",
+}
+
+export interface IUploadAttemptResult {
+  fileID: string
+  status: UPLOAD_FILE_STATUS
+  uploadSessionURL?: string
+  confirmedOffset: number
+  total: number
+  error?: string
+}
+
+export interface IResumeUploadOptions {
+  confirmedOffset?: number
+  total?: number
+  uploadSessionURL?: string
+  signedUploadURL?: string
+  batchID?: string
+  allowAnonymous?: boolean
 }
 
 const message = createMessage()
@@ -110,38 +132,139 @@ export const getUploadToDriveSingedURL = async (
   }
 }
 
+const getResponseHeader = (
+  headers: Record<string, unknown> | undefined,
+  headerName: string,
+) => {
+  if (!headers) return undefined
+  const matchedKey = Object.keys(headers).find(
+    (key) => key.toLowerCase() === headerName.toLowerCase(),
+  )
+  if (!matchedKey) return undefined
+  const value = headers[matchedKey]
+  return typeof value === "string" ? value : undefined
+}
+
+export const uploadFileToDriveSession = async (
+  url: string,
+  uploadFile: File,
+  processCall?: (loaded: number) => void,
+  abortSignal?: AbortSignal,
+  options: {
+    fileID?: string
+    uploadSessionURL?: string
+    confirmedOffset?: number
+    total?: number
+    onSession?: (uploadSessionURL: string) => void
+  } = {},
+): Promise<IUploadAttemptResult> => {
+  const total = options.total ?? uploadFile.size
+  let confirmedOffset = Math.min(
+    Math.max(options.confirmedOffset ?? 0, 0),
+    total,
+  )
+  let uploadSessionURL = options.uploadSessionURL
+  try {
+    if (!uploadSessionURL) {
+      const openUploadLink = await axios.post(url, null, {
+        headers: {
+          "x-goog-resumable": "start",
+          "Content-Type": uploadFile.type,
+        },
+        withCredentials: false,
+        signal: abortSignal,
+      })
+      const location = getResponseHeader(
+        openUploadLink.headers as unknown as Record<string, unknown>,
+        "location",
+      )
+      if (!location) {
+        return {
+          fileID: options.fileID ?? "",
+          status: UPLOAD_FILE_STATUS.FAILED,
+          confirmedOffset,
+          total,
+          error: "missing upload session URL",
+        }
+      }
+      uploadSessionURL = location
+      options.onSession?.(uploadSessionURL)
+    }
+
+    const range = getUploadResumeRange(confirmedOffset, total)
+    if (!range) {
+      return {
+        fileID: options.fileID ?? "",
+        status: UPLOAD_FILE_STATUS.COMPLETE,
+        uploadSessionURL,
+        confirmedOffset: total,
+        total,
+      }
+    }
+
+    const filePart =
+      range.start > 0 ? uploadFile.slice(range.start) : uploadFile
+    const uploadConfig = {
+      headers: {
+        "Content-Type": uploadFile.type,
+        "Content-Range": range.contentRange,
+      },
+      withCredentials: false,
+      signal: abortSignal,
+      onUploadProgress: (progressEvent: { loaded: number }) => {
+        confirmedOffset = Math.min(
+          total,
+          range.start + progressEvent.loaded,
+        )
+        if (processCall) processCall(confirmedOffset)
+      },
+    }
+
+    await axios.put(uploadSessionURL, filePart, uploadConfig)
+    return {
+      fileID: options.fileID ?? "",
+      status: UPLOAD_FILE_STATUS.COMPLETE,
+      uploadSessionURL,
+      confirmedOffset: total,
+      total,
+    }
+  } catch (e) {
+    const response = (
+      e as {
+        response?: {
+          status?: number
+          headers?: Record<string, unknown>
+        }
+      }
+    )?.response
+    if (response?.status === 308) {
+      const rangeHeader = getResponseHeader(response.headers, "range")
+      confirmedOffset = getConfirmedOffsetFromRange(rangeHeader, total)
+    }
+    return {
+      fileID: options.fileID ?? "",
+      status: UPLOAD_FILE_STATUS.FAILED,
+      uploadSessionURL,
+      confirmedOffset,
+      total,
+      error: e instanceof Error ? e.message : String(e),
+    }
+  }
+}
+
 export const updateFilesToDrive = async (
   url: string,
   uploadFile: File,
   processCall?: (loaded: number) => void,
   abortSignal?: AbortSignal,
 ) => {
-  try {
-    const openUploadLink = await axios.post(url, null, {
-      headers: {
-        "x-goog-resumable": "start",
-        "Content-Type": uploadFile.type,
-      },
-      withCredentials: false,
-      signal: abortSignal,
-    })
-    if (openUploadLink.headers.location) {
-      await axios.put(openUploadLink.headers.location, uploadFile, {
-        headers: {
-          "Content-Type": uploadFile.type,
-        },
-        withCredentials: false,
-        signal: abortSignal,
-        onUploadProgress: (progressEvent) => {
-          if (processCall) processCall(progressEvent.loaded)
-        },
-      })
-      return Promise.resolve(UPLOAD_FILE_STATUS.COMPLETE)
-    }
-    return Promise.resolve(UPLOAD_FILE_STATUS.FAILED)
-  } catch (e) {
-    return Promise.resolve(UPLOAD_FILE_STATUS.FAILED)
-  }
+  const result = await uploadFileToDriveSession(
+    url,
+    uploadFile,
+    processCall,
+    abortSignal,
+  )
+  return result.status
 }
 
 export const updateFilesToDriveStatus = async (
@@ -173,7 +296,9 @@ export const uploadFileToDrive = async (
     updateFileDetailStore.updateFileDetailInfo(queryID, {
       loaded: 0,
       total: needUploadFile.size,
-      status: FILE_ITEM_DETAIL_STATUS_IN_UI.WAITING,
+      status: FILE_ITEM_DETAIL_STATUS_IN_UI.PROCESSING,
+      confirmedOffset: 0,
+      error: undefined,
     })
     const uploadURLResponse = await getUploadToDriveSingedURL(
       allowAnonymous,
@@ -188,31 +313,39 @@ export const uploadFileToDrive = async (
     )
 
     updateFileDetailStore.updateFileDetailInfo(queryID, {
-      loaded: 0,
+      fileID: uploadURLResponse.fileID,
+      signedUploadURL: uploadURLResponse.url,
+      uploadSessionURL: undefined,
+      confirmedOffset: 0,
       total: needUploadFile.size,
       status: FILE_ITEM_DETAIL_STATUS_IN_UI.PROCESSING,
     })
 
-    const processCallback = (loaded: number) => {
-      updateFileDetailStore.updateFileDetailInfo(queryID!, {
-        loaded: loaded,
-        status: FILE_ITEM_DETAIL_STATUS_IN_UI.PROCESSING,
-      })
-    }
-    const uploadResult = await updateFilesToDrive(
+    const uploadResult = await handleFileToDriveResource(
+      queryID,
+      uploadURLResponse.fileID,
       uploadURLResponse.url,
       needUploadFile,
-      processCallback,
       abortSignal,
+      {
+        confirmedOffset: 0,
+        total: needUploadFile.size,
+        allowAnonymous,
+        signedUploadURL: uploadURLResponse.url,
+      },
     )
-    await updateFilesToDriveStatus(
-      allowAnonymous,
-      uploadURLResponse.fileID,
-      uploadResult,
-    )
-    if (uploadResult === UPLOAD_FILE_STATUS.COMPLETE) {
+    if (uploadResult.status === UPLOAD_FILE_STATUS.COMPLETE) {
+      await updateFilesToDriveStatus(
+        allowAnonymous,
+        uploadURLResponse.fileID,
+        uploadResult.status,
+      )
       updateFileDetailStore.updateFileDetailInfo(queryID, {
         status: FILE_ITEM_DETAIL_STATUS_IN_UI.SUCCESS,
+        loaded: needUploadFile.size,
+        confirmedOffset: needUploadFile.size,
+        uploadSessionURL: uploadResult.uploadSessionURL,
+        error: undefined,
       })
       message.success({
         content: i18n.t("editor.inspect.setter_message.uploadsuc"),
@@ -246,31 +379,71 @@ export const handleFileToDriveResource = async (
   uploadURL: string,
   file: File,
   abortSignal: AbortSignal,
+  options: IResumeUploadOptions = {},
 ) => {
   try {
+    const total = options.total ?? file.size
+    const confirmedOffset = Math.min(
+      Math.max(options.confirmedOffset ?? 0, 0),
+      total,
+    )
     updateFileDetailStore.updateFileDetailInfo(queryID, {
-      loaded: 0,
-      total: file.size,
+      loaded: confirmedOffset,
+      total,
       status: FILE_ITEM_DETAIL_STATUS_IN_UI.PROCESSING,
+      fileID,
+      signedUploadURL: options.signedUploadURL,
+      uploadSessionURL: options.uploadSessionURL,
+      confirmedOffset,
+      error: undefined,
     })
 
     const processCallback = (loaded: number) => {
       updateFileDetailStore.updateFileDetailInfo(queryID!, {
         loaded: loaded,
+        confirmedOffset: loaded,
         status: FILE_ITEM_DETAIL_STATUS_IN_UI.PROCESSING,
       })
     }
-    const uploadResult = await updateFilesToDrive(
+    const uploadResult = await uploadFileToDriveSession(
       uploadURL,
       file,
       processCallback,
       abortSignal,
+      {
+        fileID,
+        uploadSessionURL: options.uploadSessionURL,
+        confirmedOffset,
+        total,
+        onSession: (uploadSessionURL) => {
+          updateFileDetailStore.updateFileDetailInfo(queryID, {
+            uploadSessionURL,
+          })
+        },
+      },
     )
+    updateFileDetailStore.updateFileDetailInfo(queryID, {
+      loaded: uploadResult.confirmedOffset,
+      confirmedOffset: uploadResult.confirmedOffset,
+      uploadSessionURL: uploadResult.uploadSessionURL,
+      error:
+        uploadResult.status === UPLOAD_FILE_STATUS.COMPLETE
+          ? undefined
+          : uploadResult.error,
+    })
     return {
       fileID,
-      status: uploadResult,
+      status: uploadResult.status,
+      uploadSessionURL: uploadResult.uploadSessionURL,
+      confirmedOffset: uploadResult.confirmedOffset,
+      total: uploadResult.total,
+      error: uploadResult.error,
     }
   } catch (e) {
+    updateFileDetailStore.updateFileDetailInfo(queryID, {
+      status: FILE_ITEM_DETAIL_STATUS_IN_UI.ERROR,
+      error: e instanceof Error ? e.message : String(e),
+    })
     if (isILLAAPiError(e)) {
       if (e.data.errorMessage === ERROR_FLAG.ERROR_FLAG_OUT_OF_USAGE_VOLUME) {
         message.error({
@@ -283,6 +456,24 @@ export const handleFileToDriveResource = async (
     })
     throw e
   }
+}
+
+export const resumeUploadFileToDrive = async (
+  queryID: string,
+  fileID: string,
+  uploadURL: string,
+  file: File,
+  options: IResumeUploadOptions,
+  abortSignal: AbortSignal,
+) => {
+  return handleFileToDriveResource(
+    queryID,
+    fileID,
+    uploadURL,
+    file,
+    abortSignal,
+    options,
+  )
 }
 
 export const handleDownloadFromDriveResource = async (

@@ -28,7 +28,10 @@ import {
   isClientS3ActionContent,
   isDriveActionContent,
 } from "@/utils/typeHelper"
-import { fetchILLADriveClientResult } from "./driveActions"
+import {
+  fetchILLADriveClientResult,
+  getReusableILLADriveUploadBatchResult,
+} from "./driveActions"
 import { fetchS3ClientResult } from "./fetchS3ClientResult"
 import { isNeedPreventForPremium } from "./premiumActionHandler"
 import { runActionErrorForColla } from "./runActionErrorForColla"
@@ -100,6 +103,14 @@ export const fetchActionResult = async (
   $context: Record<string, unknown>,
   abortSignal: AbortSignal | undefined,
 ) => {
+  if (isDriveActionContent(actionType, actionContent)) {
+    const reusableBatch =
+      getReusableILLADriveUploadBatchResult(currentActionId, actionContent)
+    if (reusableBatch) {
+      return reusableBatch
+    }
+  }
+
   let response = await fetchCommonActionResult(
     !isProductionMode ? false : isPublic,
     (resourceID as string) || "",

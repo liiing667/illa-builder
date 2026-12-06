@@ -1,10 +1,17 @@
+import type { UploadResultRow } from "@/utils/drive/upload/uploadBatchRecovery"
 import { FILE_ITEM_DETAIL_STATUS_IN_UI } from "../components/DetailList/interface"
 
-interface ISaveToILLADriveParams {
+export interface ISaveToILLADriveParams {
   fileData: File
   folder: string
   allowAnonymous: boolean
   replace: boolean
+  fileID?: string
+  batchID?: string
+  signedUploadURL?: string
+  uploadSessionURL?: string
+  confirmedOffset?: number
+  total?: number
 }
 export interface FileDetailInfos {
   loaded: number
@@ -13,9 +20,19 @@ export interface FileDetailInfos {
   fileName: string
   contentType: string
   queryID: string
+  batchID?: string
+  fileID?: string
+  signedUploadURL?: string
+  uploadSessionURL?: string
+  confirmedOffset?: number
+  error?: string
+  result?: UploadResultRow
   abortController?: AbortController
   saveToILLADriveParams?: ISaveToILLADriveParams
 }
+
+export type FileDetailInfoPatch = Partial<Omit<FileDetailInfos, "queryID">>
+
 export interface IUploadDetailStore {
   fileDetailInfos: FileDetailInfos[]
   listeners: (() => void)[]
@@ -23,12 +40,7 @@ export interface IUploadDetailStore {
   addFileDetailInfo: (fileDetailInfo: FileDetailInfos) => void
   updateFileDetailInfo: (
     queryID: string,
-    fileDetailInfo: Partial<{
-      loaded: number
-      total: number
-      status: FILE_ITEM_DETAIL_STATUS_IN_UI
-      saveToILLADriveParams: ISaveToILLADriveParams
-    }>,
+    fileDetailInfo: FileDetailInfoPatch,
   ) => void
   deleteFileDetailInfo: (queryID: string) => void
   retryUpload: (queryID: string) => void
