@@ -105,3 +105,22 @@ export const waringIconStyle = css`
   color: ${getColor("orange", "03")};
   font-size: 16px;
 `
+
+/**
+ * Shown after a real-time role downgrade.  The overlay swallows every
+ * pointer event so the document can no longer be edited while the websocket
+ * connection (and therefore the other collaborators' online state) stays
+ * alive.
+ */
+export const permissionBlockerStyle = css`
+  position: absolute;
+  top: 47px;
+  width: 100vw;
+  height: calc(100vh - 47px);
+  z-index: 90;
+  display: flex;
+  justify-content: center;
+  user-select: none;
+  background-color: rgba(250, 250, 251, 0.35);
+  cursor: not-allowed;
+`

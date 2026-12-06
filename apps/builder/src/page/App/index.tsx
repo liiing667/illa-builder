@@ -40,6 +40,13 @@ import { configActions } from "@/redux/config/configSlice"
 import { setupActionListeners } from "@/redux/currentApp/action/actionListener"
 import { getAppInfo } from "@/redux/currentApp/appInfo/appInfoSelector"
 import { collaboratorsActions } from "@/redux/currentApp/collaborators/collaboratorsSlice"
+import { getCurrentUserCanEditApp } from "@/redux/currentApp/collaborators/collaboratorsSelector"
+import {
+  translatePermissionMessage,
+} from "@/redux/currentApp/collaborators/permission/permissionMessages"
+import {
+  setupPermissionListeners,
+} from "@/redux/currentApp/collaborators/permission/permissionListener"
 import { setupComponentsListeners } from "@/redux/currentApp/components/componentsListener"
 import { setupExecutionListeners } from "@/redux/currentApp/executionTree/executionListener"
 import { setupLayoutInfoListeners } from "@/redux/currentApp/layoutInfo/layoutInfoListener"
@@ -64,6 +71,7 @@ import {
   middlePanelStyle,
   modalStyle,
   navbarStyle,
+  permissionBlockerStyle,
   waringIconStyle,
 } from "./style"
 
@@ -95,6 +103,33 @@ export const Editor: FC = () => {
       throw new Error("You don't have permission to edit this app")
     }
   }
+
+  // Seed the member snapshot with the current user's role so that the
+  // write-guard middleware and the publish button already reflect the
+  // correct permission before the first real-time permission version
+  // message arrives.
+  useEffect(() => {
+    if (
+      currentUser?.userID &&
+      typeof currentUserRole === "number"
+    ) {
+      dispatch(
+        collaboratorsActions.initCurrentUserPermission({
+          userID: currentUser.userID,
+          userRole: currentUserRole,
+          nickname: currentUser.nickname,
+          avatar: currentUser.avatar,
+        }),
+      )
+    }
+  }, [
+    dispatch,
+    currentUser?.userID,
+    currentUser?.nickname,
+    currentUser?.avatar,
+    currentUserRole,
+  ])
+
   useEffect(() => {
     const abortController = new AbortController()
     if (currentUser != null && currentUser.userID != "" && appId) {
@@ -137,6 +172,7 @@ export const Editor: FC = () => {
       setupComponentsListeners(startAppListening),
       setupActionListeners(startAppListening),
       setupConfigListeners(startAppListening),
+      setupPermissionListeners(startAppListening),
     ]
     return () => subscriptions.forEach((unsubscribe) => unsubscribe())
   }, [])
@@ -145,6 +181,10 @@ export const Editor: FC = () => {
   const showBottomPanel = useSelector(isOpenBottomPanel)
   const showDebugger = useSelector(isOpenDebugger)
   const isOnline = useSelector(getIsOnline)
+  // Real-time write permission derived from the member snapshot.  When it
+  // flips to false the editor is visually blocked and all document writes are
+  // dropped by the permissionWriteGuard middleware.
+  const canEditApp = useSelector(getCurrentUserCanEditApp)
 
   // init app
   const { loadingState } = useInitBuilderApp("edit")
@@ -232,6 +272,20 @@ export const Editor: FC = () => {
                     {wsStatus === ILLA_WEBSOCKET_STATUS.LOCKING
                       ? t("editor.history.message.version_change")
                       : t("not_online_tips")}
+                  </motion.div>
+                </div>
+              )}
+              {isOnline && !canEditApp && (
+                <div
+                  css={permissionBlockerStyle}
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <motion.div css={messageWrapperStyle} animate={controls}>
+                    <WarningCircleIcon css={waringIconStyle} />
+                    {translatePermissionMessage(
+                      "editor.permission.write_revoked",
+                    )}
                   </motion.div>
                 </div>
               )}

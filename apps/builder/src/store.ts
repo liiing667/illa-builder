@@ -12,6 +12,7 @@ import aiAgent from "@/redux/aiAgent/dashboardTeamAIAgentSlice"
 import builderInfoReducer from "@/redux/builderInfo/builderInfoSlice"
 import configReducer from "@/redux/config/configSlice"
 import currentAppHistoryReducer from "@/redux/currentAppHistory/currentAppHistorySlice"
+import { permissionWriteGuard } from "@/redux/currentApp/collaborators/permission/permissionWriteGuard"
 import guideReducer from "@/redux/guide/guideSlice"
 import resourceReducer from "@/redux/resource/resourceSlice"
 import { mixpanelReport } from "./middleware/mixpanelReport"
@@ -20,7 +21,15 @@ import { appReducer } from "./redux/currentApp/slice"
 
 const listenerMiddleware = createListenerMiddleware()
 
-const middlewares = [reduxAsync, UndoRedo, guideAsync]
+// permissionWriteGuard must run before reduxAsync so that a downgraded
+// member's local edits are dropped before they can be broadcast over the
+// still-open collaboration connection.
+const middlewares = [
+  permissionWriteGuard,
+  reduxAsync,
+  UndoRedo,
+  guideAsync,
+]
 
 if (isCloudVersion) {
   middlewares.unshift(mixpanelReport)

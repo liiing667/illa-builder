@@ -7,12 +7,20 @@ import {
   moreIconStyle,
   userInfoListContainerStyle,
 } from "@/page/App/Module/PageNavBar/CollaboratorsList/style"
-import { getCurrentAppAttachUsers } from "@/redux/currentApp/collaborators/collaboratorsSelector"
+import {
+  getActiveCollaboratorSnapshot,
+  getCurrentAppAttachUsers,
+} from "@/redux/currentApp/collaborators/collaboratorsSelector"
 import { CollaboratorsInfo } from "@/redux/currentApp/collaborators/collaboratorsState"
 
 export const CollaboratorsList: FC = () => {
   const [mouseOver, setMouseOver] = useState(false)
-  const currentCollaborator = useSelector(getCurrentAppAttachUsers) || []
+  // Read the same member snapshot as the publish entry.  Fall back to the
+  // legacy in-room list only before the first snapshot has been built.
+  const memberSnapshot = useSelector(getActiveCollaboratorSnapshot)
+  const inRoomUsers = useSelector(getCurrentAppAttachUsers) || []
+  const currentCollaborator: CollaboratorsInfo[] =
+    memberSnapshot.length > 0 ? memberSnapshot : inRoomUsers
   const usersLength = currentCollaborator.length
 
   const getRenderDOM = (dataList: CollaboratorsInfo[], type?: string) => (

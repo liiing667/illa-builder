@@ -27,6 +27,12 @@ export interface DeployButtonGroupProps {
   canUseBillingFeature: boolean
   disPrivate: boolean
   isPublic?: boolean
+  /**
+   * Driven by the real-time member snapshot.  When the current member's
+   * role no longer grants write access both the deploy button and its
+   * public/private dropdown are disabled.
+   */
+  disabled?: boolean
 }
 
 export const DeployButtonGroup: FC<DeployButtonGroupProps> = (props) => {
@@ -39,12 +45,14 @@ export const DeployButtonGroup: FC<DeployButtonGroupProps> = (props) => {
     onClickDeploy,
     disPrivate,
     onClickDeployMenu,
+    disabled = false,
   } = props
 
   if (!isCloudVersion || isGuideMode) {
     return (
       <Button
         loading={loading}
+        disabled={disabled}
         colorScheme="techPurple"
         size="medium"
         leftIcon={<PlayFillIcon />}
@@ -61,6 +69,7 @@ export const DeployButtonGroup: FC<DeployButtonGroupProps> = (props) => {
     <div css={deployButtonStyle}>
       <Button
         loading={loading}
+        disabled={disabled}
         colorScheme="techPurple"
         size="medium"
         bdRadius="8px 0 0 8px"
@@ -74,7 +83,7 @@ export const DeployButtonGroup: FC<DeployButtonGroupProps> = (props) => {
         trigger="click"
         triggerProps={{ closeDelay: 0, openDelay: 0 }}
         dropList={
-          <DropList onClickItem={onClickDeployMenu}>
+          <DropList onClickItem={disabled ? undefined : onClickDeployMenu}>
             <DropListItem
               key="private"
               value="private"
@@ -120,6 +129,7 @@ export const DeployButtonGroup: FC<DeployButtonGroupProps> = (props) => {
           css={deployConfigButtonStyle}
           colorScheme="techPurple"
           bdRadius="0 8px 8px 0"
+          disabled={disabled}
           leftIcon={<DownIcon />}
         />
       </Dropdown>

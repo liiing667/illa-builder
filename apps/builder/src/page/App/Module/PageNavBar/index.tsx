@@ -44,6 +44,10 @@ import { configActions } from "@/redux/config/configSlice"
 import { getHasMissingResourceAction } from "@/redux/currentApp/action/actionSelector"
 import { getAppInfo } from "@/redux/currentApp/appInfo/appInfoSelector"
 import { appInfoActions } from "@/redux/currentApp/appInfo/appInfoSlice"
+import { getCurrentUserCanEditApp } from "@/redux/currentApp/collaborators/collaboratorsSelector"
+import {
+  translatePermissionMessage,
+} from "@/redux/currentApp/collaborators/permission/permissionMessages"
 import { fetchDeployApp, forkCurrentApp } from "@/services/apps"
 import { trackInEditor } from "@/utils/mixpanelHelper"
 import MissingResourceModal from "../../components/MissingRosourceModal"
@@ -78,6 +82,9 @@ export const PageNavBar: FC<PageNavBarProps> = (props) => {
   const isGuideMode = useSelector(getIsILLAGuideMode)
   const teamInfo = useSelector(getCurrentTeamInfo)!!
   const hasMissingResources = useSelector(getHasMissingResourceAction)
+  // The publish entry reads the very same member snapshot as the
+  // collaborators list, so a real-time downgrade disables it immediately.
+  const canEditApp = useSelector(getCurrentUserCanEditApp)
   const modal = useModal()
 
   const upgradeModal = useUpgradeModal()
@@ -134,6 +141,14 @@ export const PageNavBar: FC<PageNavBarProps> = (props) => {
   )
 
   const handleClickDeploy = async () => {
+    if (!canEditApp) {
+      message.warning({
+        content: translatePermissionMessage(
+          "editor.permission.deploy.disabled",
+        ),
+      })
+      return
+    }
     if (isGuideMode) {
       await forkGuideAppAndDeploy(appInfo.appName)
     } else {
@@ -193,6 +208,14 @@ export const PageNavBar: FC<PageNavBarProps> = (props) => {
 
   const handleClickDeployMenu = useCallback(
     async (key: string | number) => {
+      if (!canEditApp) {
+        message.warning({
+          content: translatePermissionMessage(
+            "editor.permission.deploy.disabled",
+          ),
+        })
+        return
+      }
       if (key === "public" && !canUseBillingFeature) {
         upgradeModal({
           modalType: "upgrade",
@@ -237,7 +260,10 @@ export const PageNavBar: FC<PageNavBarProps> = (props) => {
       appInfo.appId,
       appInfo.config.public,
       canUseBillingFeature,
+      canEditApp,
       deployApp,
+      message,
+      t,
       upgradeModal,
     ],
   )
@@ -322,6 +348,7 @@ export const PageNavBar: FC<PageNavBarProps> = (props) => {
             )} */}
             <DeployButtonGroup
               disPrivate={appInfo.config.publishedToMarketplace}
+              disabled={!canEditApp}
               loading={deployLoading}
               isPublic={appInfo.config.public}
               isGuideMode={isGuideMode}

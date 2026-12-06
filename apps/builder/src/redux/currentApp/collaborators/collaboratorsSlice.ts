@@ -1,7 +1,10 @@
 import { createSlice } from "@reduxjs/toolkit"
 import {
   clearComponentAttachedUsers,
+  initCurrentUserPermission,
   setInRoomUsers,
+  updateCurrentUserWritePermission,
+  updateMemberPermissionVersion,
   updateComponentAttachedUsers,
 } from "@/redux/currentApp/collaborators/collaboratorsReducer"
 import { CollaboratorsInitialState } from "@/redux/currentApp/collaborators/collaboratorsState"
@@ -13,6 +16,9 @@ const collaboratorsSlice = createSlice({
     setInRoomUsers,
     clearComponentAttachedUsers,
     updateComponentAttachedUsers,
+    updateMemberPermissionVersion,
+    updateCurrentUserWritePermission,
+    initCurrentUserPermission,
   },
 })
 
